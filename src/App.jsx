@@ -469,6 +469,7 @@ export default function App() {
         <BlindDate
           books={unread}
           onClose={() => setPicking(false)}
+          onClues={(id, clues, written) => lib.update(id, { clues, cluesFor: written })}
           onOpen={(book) => {
             setPicking(false);
             setDialog({ mode: 'edit', book });

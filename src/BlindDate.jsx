@@ -42,7 +42,7 @@ const Sparkle = ({ className }) => (
   </svg>
 );
 
-export default function BlindDate({ books, onClose, onOpen }) {
+export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const ref = useRef(null);
   const [book, setBook] = useState(() => pickFrom(books, null));
   const [round, setRound] = useState(0);
@@ -59,7 +59,7 @@ export default function BlindDate({ books, onClose, onOpen }) {
     if (!book) return undefined;
     const ctrl = new AbortController();
     setClues(undefined);
-    findClues(book, ctrl.signal)
+    findClues(book, ctrl.signal, (list, written) => onClues?.(book.id, list, written))
       .then((c) => !ctrl.signal.aborted && setClues(c))
       .catch(() => !ctrl.signal.aborted && setClues(null));
     return () => ctrl.abort();

@@ -1,7 +1,8 @@
 // Clues for "Blind date with a book", written by Gemini through Firebase AI Logic.
 // The app finds the book's synopsis (Google Books or Open Library, whichever tells more of the
 // story) and asks Gemini for a few warm, spoiler-free clues. Each book's clues are written
-// once and kept on this device. Only the book's title, author and synopsis are sent.
+// once and saved on the book itself, so they sync to your other devices (and on this device
+// too, so they're there at once). Only the book's title, author and synopsis are sent.
 
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { appCheckSiteKey, firebaseConfig } from './firebaseConfig.js';
@@ -142,10 +143,14 @@ function geminiModel() {
 }
 
 const KEY = 'clues:v1:';
-// Saved per book, and tied to its title and author so an edited book gets fresh clues.
-const savedKey = (book) => `${KEY}${book.id}:${book.title}|${book.author || ''}`;
+// Clues are tied to the book's title and author, so an edited book gets fresh ones.
+export const cluesFor = (book) => `${book.title}|${book.author || ''}`;
+const savedKey = (book) => `${KEY}${book.id}:${cluesFor(book)}`;
 
 function saved(book) {
+  // Saved on the book (synced from your other devices)…
+  if (Array.isArray(book.clues) && book.clues.length && book.cluesFor === cluesFor(book)) return book.clues;
+  // …or on this device.
   try {
     const list = JSON.parse(localStorage.getItem(savedKey(book)) || 'null');
     return Array.isArray(list) && list.length ? list : null;
@@ -167,11 +172,23 @@ function giveaways(book) {
  */
 const writing = new Map(); // one request per book at a time
 
-export function findClues(book, signal) {
+/** onWritten(clues, cluesFor) saves freshly written clues on the book. */
+export function findClues(book, signal, onWritten) {
   const kept = saved(book);
-  if (kept) return Promise.resolve(kept);
+  if (kept) {
+    // Clues written on this device before they were saved with books: save them on the book
+    // now, so your other devices get them too.
+    if (book.cluesFor !== cluesFor(book)) onWritten?.(kept, cluesFor(book));
+    return Promise.resolve(kept);
+  }
   const key = savedKey(book);
-  if (!writing.has(key)) writing.set(key, writeClues(book, signal).finally(() => writing.delete(key)));
+  if (!writing.has(key)) {
+    const job = writeClues(book, signal).then((clues) => {
+      if (clues) onWritten?.(clues, cluesFor(book));
+      return clues;
+    });
+    writing.set(key, job.finally(() => writing.delete(key)));
+  }
   return writing.get(key);
 }
 

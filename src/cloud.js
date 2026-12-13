@@ -28,7 +28,9 @@ import {
   clearIndexedDbPersistence,
 } from 'firebase/firestore';
 
-const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt'];
+// clues / cluesFor: the blind-date clues Gemini wrote for the book, and the title and author
+// they were written for (see clues.js).
+const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt', 'clues', 'cluesFor'];
 // Left out of a book when empty, so books without a series look as they always did.
 const OPTIONAL = ['series', 'seriesNumber'];
 const BATCH_SIZE = 100; // covers make documents ~30 KB; keep each request well under Firestore's limit
@@ -101,6 +103,10 @@ export function createCloud(config) {
                 id: d.id,
                 title: data.title || '',
                 author: data.author || '',
+                // Left out when empty, as when they're saved.
+                ...(data.series ? { series: String(data.series) } : {}),
+                ...(data.seriesNumber ? { seriesNumber: String(data.seriesNumber) } : {}),
+                ...(Array.isArray(data.clues) && data.cluesFor ? { clues: data.clues.map(String), cluesFor: String(data.cluesFor) } : {}),
                 cover: data.cover || '',
                 isbn: data.isbn || '',
                 read: !!data.read,
