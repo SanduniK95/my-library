@@ -122,7 +122,7 @@ export default function App() {
         <div>
           <h1>My Library</h1>
           <p className="stats">
-            {library.length} on the shelves · {readCount} read · {wishlist.length} wished for
+            {readCount} read · {library.length - readCount} not read
           </p>
           {lib.available && (
             <div className="account">
