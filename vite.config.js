@@ -6,14 +6,19 @@ import { VitePWA } from 'vite-plugin-pwa';
 // BASE_PATH: '/' for Netlify or Cloudflare Pages; '/<repo-name>/' for GitHub Pages.
 const base = process.env.BASE_PATH || '/';
 
+// Shown in the footer so you can tell which version a device is running.
+const version = `${(process.env.GITHUB_SHA || 'dev').slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`;
+
 export default defineConfig(({ mode }) => ({
   base,
+  define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
     // `npm run dev:phone` serves over https on your home network for camera testing.
     ...(mode === 'phone' ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
+      injectRegister: false, // registered in src/main.jsx so it can also check for updates
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         name: 'My Library',
@@ -34,6 +39,10 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        // Switch to a new version as soon as it's downloaded, and drop old copies.
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         runtimeCaching: [
           {

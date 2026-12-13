@@ -246,6 +246,7 @@ export default function App() {
         )}
         <button type="button" className="link" onClick={exportBackup}>Download backup</button>
         <button type="button" className="link" onClick={() => importRef.current?.click()}>Restore backup</button>
+        <span className="version">Version {__APP_VERSION__}</span>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
       </footer>
 

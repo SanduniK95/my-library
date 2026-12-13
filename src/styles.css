@@ -356,3 +356,5 @@ button:disabled { opacity: 0.5; cursor: default; }
 .dup-title { margin: 0; font-weight: 700; font-size: 14px; }
 .dup-detail { margin: 0; font-size: 13px; }
 .dup .ghost { margin-top: 6px; }
+
+.version { margin-left: auto; opacity: 0.75; }
