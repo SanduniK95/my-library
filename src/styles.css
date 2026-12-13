@@ -314,3 +314,31 @@ button:disabled { opacity: 0.5; cursor: default; }
 .notice { margin: 0; padding: 10px 14px; border-radius: 8px; background: #efe9dc; color: #46524f; font-size: 13px; }
 .notice.ok { background: #dff1ee; color: #134e4a; }
 .notice.warn { background: #fdecd2; color: #7a4310; font-weight: 600; }
+
+/* ---------- Sync ---------- */
+.signin {
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 10px;
+  height: 40px; padding: 0 16px; border-radius: 999px;
+  border: 1px solid var(--gold); background: var(--gold); color: #3b2508;
+  font-size: 14px; font-weight: 600;
+}
+.signin:hover { background: var(--gold-light); }
+.sync { display: inline-flex; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #5eead4; }
+.sync-saving .sync-dot { background: var(--gold-light); animation: pulse 1s ease-in-out infinite alternate; }
+.sync-offline .sync-dot { background: #fca5a5; }
+@keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sync-saving .sync-dot { animation: none; } }
+
+.banner {
+  display: flex; align-items: flex-start; gap: 12px; justify-content: space-between;
+  margin: 0 0 20px; padding: 12px 12px 12px 16px; border-radius: 10px;
+  background: #dff1ee; color: #134e4a; font-size: 14px; line-height: 1.4;
+}
+.banner.error { background: #fde2e4; color: #881337; }
+.banner span { padding-top: 8px; }
+.banner-close {
+  flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: transparent; color: inherit; font-size: 22px; line-height: 1;
+}
+.banner-close:hover { background: rgba(0, 0, 0, 0.06); }

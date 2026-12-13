@@ -1,0 +1,123 @@
+// Firebase: Google sign-in + Firestore, with an offline copy kept on the device.
+// Each person's books live at users/{uid}/books/{bookId}.
+
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut as fbSignOut,
+} from 'firebase/auth';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  writeBatch,
+  getDocs,
+  serverTimestamp,
+  terminate,
+  clearIndexedDbPersistence,
+} from 'firebase/firestore';
+
+const FIELDS = ['title', 'author', 'cover', 'isbn', 'read', 'list', 'addedAt'];
+const BATCH_SIZE = 100; // covers make documents ~30 KB; keep each request well under Firestore's limit
+
+const clean = (book) => {
+  const out = {};
+  for (const f of FIELDS) if (book[f] !== undefined) out[f] = book[f];
+  return out;
+};
+
+export function createCloud(config) {
+  const app = initializeApp(config);
+  const auth = getAuth(app);
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+  });
+  const books = (uid) => collection(db, 'users', uid, 'books');
+  const bookRef = (uid, id) => doc(db, 'users', uid, 'books', id);
+
+  async function inBatches(items, fn) {
+    for (let i = 0; i < items.length; i += BATCH_SIZE) {
+      const batch = writeBatch(db);
+      items.slice(i, i + BATCH_SIZE).forEach((item) => fn(batch, item));
+      await batch.commit();
+    }
+  }
+
+  return {
+    onAuth: (cb) => onAuthStateChanged(auth, cb),
+
+    async signIn() {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment') {
+          await signInWithRedirect(auth, provider);
+        } else if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+          throw err;
+        }
+      }
+    },
+
+    // Signing out also wipes the offline copy from this device, then reloads.
+    async signOut() {
+      await fbSignOut(auth);
+      await terminate(db);
+      await clearIndexedDbPersistence(db).catch(() => {});
+      location.reload();
+    },
+
+    subscribe(uid, onBooks, onError) {
+      return onSnapshot(
+        books(uid),
+        { includeMetadataChanges: true },
+        (snap) =>
+          onBooks(
+            snap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                title: data.title || '',
+                author: data.author || '',
+                cover: data.cover || '',
+                isbn: data.isbn || '',
+                read: !!data.read,
+                list: data.list === 'wishlist' ? 'wishlist' : 'library',
+                addedAt: Number(data.addedAt) || 0,
+              };
+            }),
+            { pending: snap.metadata.hasPendingWrites, fromCache: snap.metadata.fromCache }
+          ),
+        onError
+      );
+    },
+
+    put: (uid, book) => setDoc(bookRef(uid, book.id), { ...clean(book), updatedAt: serverTimestamp() }),
+    patch: (uid, id, patch) => updateDoc(bookRef(uid, id), { ...clean(patch), updatedAt: serverTimestamp() }),
+    remove: (uid, id) => deleteDoc(bookRef(uid, id)),
+
+    putMany: (uid, list) =>
+      inBatches(list, (batch, b) => batch.set(bookRef(uid, b.id), { ...clean(b), updatedAt: serverTimestamp() })),
+
+    async replaceAll(uid, list) {
+      const existing = await getDocs(books(uid));
+      const keep = new Set(list.map((b) => b.id));
+      await inBatches(
+        existing.docs.filter((d) => !keep.has(d.id)),
+        (batch, d) => batch.delete(d.ref)
+      );
+      await this.putMany(uid, list);
+    },
+  };
+}

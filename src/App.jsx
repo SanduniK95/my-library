@@ -2,17 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Book from './Book.jsx';
 import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
-import { loadBooks, saveBooks } from './storage.js';
+import { useLibrary, newId } from './library.js';
 
 const normalize = (s) =>
   (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-const newId = () =>
-  (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
-
 export default function App() {
-  const [books, setBooks] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const lib = useLibrary();
+  const { books, loaded } = lib;
   const [tab, setTab] = useState('library'); // 'library' | 'wishlist'
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all'); // 'all' | 'read' | 'unread'
@@ -41,17 +38,6 @@ export default function App() {
     };
   }, [modalOpen]);
 
-  useEffect(() => {
-    loadBooks()
-      .then(setBooks)
-      .catch(() => setBooks([]))
-      .finally(() => setLoaded(true));
-  }, []);
-
-  useEffect(() => {
-    if (loaded) saveBooks(books).catch((e) => console.error('Could not save library', e));
-  }, [books, loaded]);
-
   const library = books.filter((b) => b.list === 'library');
   const wishlist = books.filter((b) => b.list === 'wishlist');
   const readCount = library.filter((b) => b.read).length;
@@ -69,23 +55,19 @@ export default function App() {
   }, [books, tab, query, filter, sort]);
 
   const upsert = (data) => {
-    setBooks((prev) => {
-      if (data.id && prev.some((b) => b.id === data.id)) {
-        return prev.map((b) => (b.id === data.id ? { ...b, ...data } : b));
-      }
-      return [...prev, { read: false, ...data, id: newId(), addedAt: Date.now() }];
-    });
+    if (data.id && books.some((b) => b.id === data.id)) {
+      const { id, ...patch } = data;
+      lib.update(id, patch);
+    } else {
+      lib.add(data);
+    }
   };
 
-  const toggleRead = (book) =>
-    setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, read: !b.read } : b)));
+  const toggleRead = (book) => lib.update(book.id, { read: !book.read });
 
-  const remove = (book) => setBooks((prev) => prev.filter((b) => b.id !== book.id));
+  const remove = (book) => lib.remove(book.id);
 
-  const moveToLibrary = (book) =>
-    setBooks((prev) =>
-      prev.map((b) => (b.id === book.id ? { ...b, list: 'library', read: false, addedAt: Date.now() } : b))
-    );
+  const moveToLibrary = (book) => lib.update(book.id, { list: 'library', read: false, addedAt: Date.now() });
 
   const exportBackup = () => {
     const blob = new Blob([JSON.stringify({ app: 'my-library', version: 1, books }, null, 2)], {
@@ -119,7 +101,7 @@ export default function App() {
           addedAt: Number(b.addedAt) || Date.now(),
         }));
       if (!window.confirm(`Replace your current library with ${clean.length} books from this backup?`)) return;
-      setBooks(clean);
+      lib.replaceAll(clean);
     } catch (err) {
       window.alert(`Could not import: ${err.message}`);
     }
@@ -130,12 +112,34 @@ export default function App() {
 
   return (
     <div className="page">
+      {lib.message && (
+        <div className={`banner ${lib.message.kind}`} role={lib.message.kind === 'error' ? 'alert' : 'status'}>
+          <span>{lib.message.text}</span>
+          <button type="button" className="banner-close" aria-label="Dismiss message" onClick={lib.clearMessage}>×</button>
+        </div>
+      )}
       <header className="top">
         <div>
           <h1>My Library</h1>
           <p className="stats">
             {library.length} on the shelves · {readCount} read · {wishlist.length} wished for
           </p>
+          {lib.available && lib.user === null && (
+            <button type="button" className="signin" onClick={lib.signIn}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
+              </svg>
+              Sign in to sync
+            </button>
+          )}
+          {lib.user && (
+            <p className={`sync sync-${lib.sync}`} role="status">
+              <span className="sync-dot" aria-hidden="true" />
+              {lib.sync === 'synced' && 'Synced'}
+              {lib.sync === 'saving' && 'Saving…'}
+              {lib.sync === 'offline' && 'Offline · changes will sync later'}
+            </p>
+          )}
         </div>
         <label className="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -230,7 +234,16 @@ export default function App() {
       )}
 
       <footer className="foot">
-        <span>Saved in this browser.</span>
+        {lib.user ? (
+          <>
+            <span>Signed in as {lib.user.email || lib.user.displayName}.</span>
+            <button type="button" className="link" onClick={() => window.confirm('Sign out? Your books stay safe online; this device forgets its copy until you sign in again.') && lib.signOut()}>
+              Sign out
+            </button>
+          </>
+        ) : (
+          <span>{lib.user === undefined ? 'Connecting…' : 'Saved in this browser.'}</span>
+        )}
         <button type="button" className="link" onClick={exportBackup}>Download backup</button>
         <button type="button" className="link" onClick={() => importRef.current?.click()}>Restore backup</button>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />

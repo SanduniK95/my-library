@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Only the signed-in owner can read or change their own books.
+// Everything else in the database is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{uid}/books/{bookId} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validBook(request.resource.data);
+    }
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validBook(b) {
+      return b.keys().hasOnly(['title', 'author', 'cover', 'isbn', 'read', 'list', 'addedAt', 'updatedAt'])
+        && b.title is string && b.title.size() > 0 && b.title.size() <= 500
+        && (!('author' in b) || (b.author is string && b.author.size() <= 500))
+        && (!('cover' in b) || (b.cover is string && b.cover.size() <= 900000))
+        && (!('isbn' in b) || (b.isbn is string && b.isbn.size() <= 20))
+        && (!('read' in b) || b.read is bool)
+        && b.list in ['library', 'wishlist']
+        && (!('addedAt' in b) || b.addedAt is number);
+    }
+  }
+}

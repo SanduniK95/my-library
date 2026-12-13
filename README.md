@@ -62,4 +62,14 @@ Note: books are saved per browser, so books added on the phone are kept on the p
 
 ## Where your books are kept
 
-Everything is saved in this browser's IndexedDB, on this computer only. Use **Download backup** at the bottom of the page now and then. **Restore backup** loads that file back in, on this or another browser.
+**Signed in (Sign in to sync):** books live in Firebase Firestore under your Google account, so every device you sign in on shows the same library. Each device also keeps an offline copy; changes made offline sync when you're back online. The first sign-in on a device moves the books saved there into your online library, skipping ones already there (matched by ISBN, or title and author). Signing out removes the device's copy; your books stay online.
+
+**Signed out:** books are saved in this browser's IndexedDB, on this device only.
+
+Either way, **Download backup** at the bottom of the page saves everything to a file, and **Restore backup** loads it back (replacing the current library).
+
+### Firebase setup
+
+- Web app settings: `src/firebaseConfig.js` (not secret; set it to `null` to run without sync).
+- Security rules: `firestore.rules`, pasted into Firebase console → Firestore Database → Rules. Only the signed-in owner can read or change their books, and only book-shaped records are accepted.
+- Google sign-in must allow the site's domain: Firebase console → Authentication → Settings → Authorized domains.
