@@ -50,7 +50,8 @@ button { cursor: pointer; }
   margin-bottom: 28px;
 }
 h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
-.stats { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.stats { margin: 0; font-size: 14px; color: var(--muted); }
+.stats-row { display: flex; align-items: center; gap: 14px; min-height: 26px; margin-top: 6px; }
 
 .search {
   flex: 0 1 420px; display: flex; align-items: center; gap: 12px;
@@ -321,6 +322,8 @@ button:disabled { opacity: 0.5; cursor: default; }
   }
   .top { gap: 14px; margin-bottom: 18px; }
   h1 { font-size: 30px; }
+  .heading { flex: 1 1 100%; }
+  .stats-row { justify-content: space-between; gap: 12px; }
   .search { flex-basis: 100%; height: 46px; }
 
   /* Tabs across the full width; filters and sort share one row. */
@@ -447,16 +450,21 @@ button:disabled { opacity: 0.5; cursor: default; }
 .notice.warn { background: #fdecd2; color: #7a4310; font-weight: 600; }
 
 /* ---------- Sync ---------- */
-/* Same height whether it shows the sign-in button, "Connecting…" or the sync status, so nothing jumps. */
-.account { display: flex; align-items: center; min-height: 44px; margin-top: 6px; }
 .signin {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
   height: 44px; padding: 0 16px; border-radius: 999px;
   border: 1px solid var(--gold); background: var(--gold); color: #3b2508;
   font-size: 14px; font-weight: 600;
 }
 .signin:hover { background: var(--gold-light); }
-.sync { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
+/* Sync status: a small pill on the same line as the read counts. */
+.status-pill {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; margin: 0; padding: 0 11px 0 10px; box-sizing: border-box; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12px; font-weight: 500; color: #ccfbf1; white-space: nowrap;
+}
+.status-pill .sync-dot { width: 7px; height: 7px; }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #5eead4; }
 .sync-saving .sync-dot { background: var(--gold-light); animation: pulse 1s ease-in-out infinite alternate; }
 .sync-offline .sync-dot { background: #fca5a5; }

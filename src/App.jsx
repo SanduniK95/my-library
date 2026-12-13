@@ -138,31 +138,36 @@ export default function App() {
         </div>
       )}
       <header className="top">
-        <div>
+        <div className="heading">
           <h1>My Library</h1>
-          <p className="stats">
-            {readCount} read · {library.length - readCount} not read
-          </p>
-          {lib.available && (
-            <div className="account">
-              {lib.user === undefined && <p className="sync sync-connecting">Connecting…</p>}
-              {lib.user === null && (
-                <button type="button" className="signin" onClick={lib.signIn}>
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
-                  </svg>
-                  Sign in to sync
-                </button>
-              )}
-              {lib.user && (
-                <p className={`sync sync-${lib.sync}`} role="status">
-                  <span className="sync-dot" aria-hidden="true" />
-                  {lib.sync === 'synced' && 'Synced'}
-                  {lib.sync === 'saving' && 'Saving…'}
-                  {lib.sync === 'offline' && 'Offline · changes will sync later'}
-                </p>
-              )}
-            </div>
+          {/* Read counts and, when signed in, the sync status in a pill on the same line. */}
+          <div className="stats-row">
+            <p className="stats">
+              {readCount} read · {library.length - readCount} not read
+            </p>
+            {lib.available && lib.user === undefined && (
+              <p className="status-pill sync-connecting" role="status">Connecting…</p>
+            )}
+            {lib.user && (
+              <p className={`status-pill sync-${lib.sync}`} role="status" title={lib.sync === 'offline' ? 'Offline · changes will sync later' : undefined}>
+                <span className="sync-dot" aria-hidden="true" />
+                {lib.sync === 'synced' && 'Synced'}
+                {lib.sync === 'saving' && 'Saving…'}
+                {lib.sync === 'offline' && (
+                  <>
+                    Offline<span className="sr-only"> · changes will sync later</span>
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          {lib.available && lib.user === null && (
+            <button type="button" className="signin" onClick={lib.signIn}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
+              </svg>
+              Sign in to sync
+            </button>
           )}
         </div>
         <label className="search">
