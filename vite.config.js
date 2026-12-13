@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import basicSsl from '@vitejs/plugin-basic-ssl';
@@ -6,8 +7,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // BASE_PATH: '/' for Netlify or Cloudflare Pages; '/<repo-name>/' for GitHub Pages.
 const base = process.env.BASE_PATH || '/';
 
-// Shown in the footer so you can tell which version a device is running.
-const version = `${(process.env.GITHUB_SHA || 'dev').slice(0, 7)} · ${new Date().toISOString().slice(0, 10)}`;
+// Shown in the footer so you can tell which version a device is running. Bump it in package.json with each published change:
+// 0.4.1 -> 0.4.2 for fixes and small tweaks, -> 0.5.0 for new features.
+const version = 'v' + JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 export default defineConfig(({ mode }) => ({
   base,
