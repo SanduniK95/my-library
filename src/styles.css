@@ -529,7 +529,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .sync-offline .sync-dot { background: #c2410c; }
 .sync-connecting { opacity: 0.7; }
 @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sync-saving .sync-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sync-saving .sync-dot, .avatar-sync.sync-saving { animation: none; } }
 
 .banner {
   display: flex; align-items: flex-start; gap: 12px; justify-content: space-between;
@@ -748,16 +748,21 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* ---------- Phones: search at the top, one slim list switch, filter and sort behind a button ---------- */
 @media (max-width: 640px) {
   .page { padding-top: max(14px, env(safe-area-inset-top)); }
-  /* The title, read counts and sync pill stay for screen readers only. */
-  .top .heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .top { flex-wrap: nowrap; gap: 8px; margin-bottom: 12px; }
-  .top .search { flex: 1 1 auto; min-width: 0; height: 48px; }
-  .top .account { position: static; }
+  /* Title and avatar on one row, the search box under them. The read counts and sync pill
+     stay for screen readers only; the sync status shows as a dot on the avatar. */
+  .top { flex-wrap: wrap; gap: 8px 12px; margin-bottom: 12px; }
+  .top .heading { flex: 1 1 auto; min-width: 0; }
+  .heading h1 { font-size: 26px; padding-right: 0; line-height: 1.2; }
+  .top .stats-row { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .top .account { position: static; order: 1; margin-right: -4px; }
+  .top .search { order: 2; flex: 1 1 100%; min-width: 0; height: 48px; }
   .avatar-sync {
-    display: block; position: absolute; right: 5px; bottom: 5px; width: 12px; height: 12px;
-    border-radius: 50%; background: var(--wall); box-sizing: border-box; padding: 2px;
+    display: block; position: absolute; right: 2px; bottom: 2px; width: 12px; height: 12px;
+    border-radius: 50%; background: #2f855a; box-shadow: 0 0 0 2px var(--wall);
   }
-  .avatar-sync .sync-dot { width: 8px; height: 8px; }
+  .avatar-sync.sync-saving { background: #c08a2e; animation: pulse 1s ease-in-out infinite alternate; }
+  .avatar-sync.sync-offline { background: #c2410c; }
+  .avatar-sync .sync-dot { display: none; }
 
   .toolbar { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; }
   .tabs {
@@ -779,11 +784,4 @@ button:disabled { opacity: 0.5; cursor: default; }
   }
   .filter-button:hover { background: var(--field-hover); }
   .filter-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--wall); }
-}
-@media (max-width: 640px) {
-  /* Room for the whole "Find a book, author or series…" beside the avatar on most phones. */
-  .top .search { padding: 0 14px; gap: 10px; }
-  .top .search input::placeholder { font-size: 15px; }
-  .top .avatar-button { width: 44px; height: 44px; }
-  .top .avatar-sync { right: 3px; bottom: 3px; }
 }
