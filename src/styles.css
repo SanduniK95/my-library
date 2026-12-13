@@ -68,6 +68,14 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
 .stats { margin: 0; font-size: 14px; color: var(--muted); }
 .stats-row { display: flex; align-items: center; gap: 14px; min-height: 26px; margin-top: 6px; }
 .top .search { margin-left: auto; }
+.top { gap: 12px 14px; }
+@media (min-width: 1024px) {
+  .top { flex-wrap: nowrap; }
+  /* Only the search box gives way when space is short. */
+  .top .heading, .top .actions, .top .account { flex: none; }
+  .top .search { flex: 0 1 420px; min-width: 200px; }
+  .top h1, .top .add { white-space: nowrap; }
+}
 
 .search {
   flex: 0 1 420px; display: flex; align-items: center; gap: 12px;
@@ -91,28 +99,33 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   font-family: var(--serif); font-weight: 500; font-size: 15px;
 }
 .tab:hover { background: var(--field-hover); }
-.tab.active { background: var(--gold); color: #3b2508; font-weight: 700; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18); }
+.tab.active { background: var(--gold); color: #3b2508; font-weight: 700; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .actions { display: flex; align-items: center; gap: 8px; }
-.pills { display: flex; gap: 4px; }
-.pill {
-  height: 44px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--soft); font-size: 14px; font-weight: 500;
+.pills {
+  display: flex; gap: 2px; padding: 3px; border-radius: 999px;
+  background: rgba(70, 52, 28, 0.08); border: 1px solid rgba(70, 52, 28, 0.1);
 }
-.pill:hover { background: rgba(70, 52, 28, 0.08); }
-.pill.active { background: var(--green); color: #f7f1e3; font-weight: 600; }
+.pill {
+  height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 500;
+}
+.pill:hover { color: var(--wall-text); }
+.pill.active { background: #fffaf0; color: var(--wall-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
 
 /* Sort menu (src/SortMenu.jsx) */
 .sort { position: relative; }
 .sort-button {
   display: inline-flex; align-items: center; gap: 10px;
-  height: 44px; padding: 0 16px 0 18px; border-radius: 999px;
-  border: 1px solid var(--line); background: transparent;
-  color: var(--soft); font: 500 14px var(--sans); cursor: pointer; white-space: nowrap;
+  height: 44px; padding: 0 12px; border-radius: 999px;
+  border: 0; background: transparent;
+  color: var(--muted); font: 400 14px var(--sans); cursor: pointer; white-space: nowrap;
   transition: background 0.15s, border-color 0.15s;
 }
-.sort-button:hover, .sort.open .sort-button { background: var(--field); border-color: var(--line-strong); }
+.sort-button:hover, .sort.open .sort-button { background: rgba(70, 52, 28, 0.07); }
+.sort-label { margin-right: -4px; }
+.sort-value { font-weight: 600; color: var(--wall-text); }
 .sort-arrow { flex: none; transition: transform 0.2s; }
 .sort.open .sort-arrow { transform: rotate(180deg); }
 .sort-menu {
@@ -139,7 +152,10 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   border: 1px solid var(--gold-line); background: transparent; color: var(--gold-ink);
   font-size: 14px; font-weight: 600;
 }
-.add:hover { background: var(--gold); color: #3b2508; }
+.add:hover { background: rgba(212, 169, 90, 0.16); }
+.add-main { border-color: var(--gold); background: var(--gold); color: #3b2508; }
+.add-main:hover { border-color: var(--gold-light); background: var(--gold-light); }
+.top .actions .add { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; font-size: 15px; }
 
 /* ---------- Bookcase ---------- */
 .bookcase {
@@ -236,6 +252,9 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
 }
 .empty p { margin: 0; font-family: var(--serif); font-size: 20px; }
 .empty button { pointer-events: auto; }
+/* On the dark shelf, so light gold. */
+.empty .add { border-color: var(--gold); color: var(--gold-light); }
+.empty .add:hover { background: var(--gold); color: #3b2508; }
 
 .legend { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
 .legend-ribbon {
@@ -340,6 +359,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 /* ---------- Tablets: four books per shelf that grow with the screen ---------- */
 @media (min-width: 641px) and (max-width: 1023px) {
+  .heading { flex: 1; }
+  .top .search { order: 10; flex: 1 1 100%; margin-left: 0; }
   :root {
     --book-w: clamp(110px, calc((100vw - 188px) / 4), 138px);
     --row-h: calc(var(--book-w) * 1.52 + 60px);
@@ -379,9 +400,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   .tabs { flex: 1 1 100%; }
   .tab { flex: 1; padding: 10px 8px; }
   .controls { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; margin-left: 0; gap: 6px; }
-  .pills { gap: 2px; }
-  .pill { padding: 0 12px; font-size: 13px; }
-  .sort-button { padding: 0 13px 0 14px; gap: 8px; font-size: 13px; }
+  .pill { height: 36px; padding: 0 12px; font-size: 13px; }
+  .sort-button { padding: 0 8px; gap: 6px; font-size: 13px; }
+  .sort-label { display: none; }
   .sort-option { font-size: 15px; min-height: 48px; }
 
   /* Scan and Add live in a bar at the bottom, within reach of your thumb. */
@@ -391,8 +412,7 @@ button:disabled { opacity: 0.5; cursor: default; }
     background: rgba(236, 226, 203, 0.96); box-shadow: 0 -10px 24px -12px rgba(60, 40, 15, 0.4);
     backdrop-filter: blur(6px);
   }
-  .actions .add { flex: 1; display: inline-flex; align-items: center; height: 52px; justify-content: center; font-size: 15px; }
-  .actions .add:not(.scan) { background: var(--gold); border-color: var(--gold); color: #3b2508; }
+  .top .actions .add { flex: 1; height: 52px; justify-content: center; }
 
   .shelves { padding: 0 20px; }
   .cover.drawn { padding: var(--title-top) 8px 10px 12px; }

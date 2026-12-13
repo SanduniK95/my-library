@@ -78,7 +78,8 @@ export default function SortMenu({ value, onChange }) {
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onButtonKey}
       >
-        {current[1]}
+        <span className="sort-label">Sort:</span>
+        <strong className="sort-value">{current[1]}</strong>
         <svg className="sort-arrow" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
           <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
