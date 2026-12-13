@@ -1,5 +1,8 @@
 // ISBN helpers and lookup (Open Library first, Google Books as a backup).
-// Only the ISBN itself is sent to these services.
+// Only the ISBN is sent, plus the title and author found for it when we have to
+// search for a cover by name.
+
+import { findCovers } from './covers.js';
 
 function isbn13Valid(d) {
   if (!/^97[89]\d{10}$/.test(d)) return false;
@@ -40,39 +43,89 @@ async function fromOpenLibrary(isbn, signal) {
   };
 }
 
+// Open Library's search knows the work an edition belongs to, so it often has the
+// author and a cover when the edition's own record doesn't.
+async function fromOpenLibrarySearch(isbn, signal) {
+  const params = new URLSearchParams({ isbn, fields: 'title,author_name,cover_i', limit: '1' });
+  const res = await fetch(`https://openlibrary.org/search.json?${params}`, { signal });
+  if (!res.ok) throw new Error(`${res.status}`);
+  const doc = (await res.json()).docs?.[0];
+  if (!doc?.title) return null;
+  return {
+    title: doc.title,
+    author: (doc.author_name || []).join(', '),
+    coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : '',
+  };
+}
+
 async function fromGoogleBooks(isbn, signal) {
   const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`, { signal });
   if (!res.ok) throw new Error(`${res.status}`);
-  const v = (await res.json()).items?.[0]?.volumeInfo;
+  const items = (await res.json()).items || [];
+  const v = items[0]?.volumeInfo;
   if (!v?.title) return null;
+  // The first match may have no picture while another match for the same ISBN does.
+  const links = items.map((it) => it.volumeInfo?.imageLinks).find((l) => l?.thumbnail);
   return {
     title: v.title,
     author: (v.authors || []).join(', '),
-    coverUrl: (v.imageLinks?.thumbnail || '').replace(/^http:/, 'https:').replace('&edge=curl', ''),
+    coverUrl: (links?.thumbnail || '').replace(/^http:/, 'https:').replace('&edge=curl', ''),
   };
+}
+
+// Open Library's cover-by-ISBN service sometimes has a cover its book record doesn't
+// link to. "default=false" makes it answer 404 instead of a blank image.
+async function openLibraryCoverByIsbn(isbn, signal) {
+  const url = `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`;
+  try {
+    const res = await fetch(url, { method: 'HEAD', signal });
+    return res.ok ? url : '';
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return '';
+  }
+}
+
+// Last resort: the same search as "Find covers", by title and author. The cover of
+// the scanned edition wins; otherwise the first (most common) cover.
+async function coverByName(isbn, title, author, signal) {
+  if (!title) return '';
+  try {
+    const found = await findCovers(title, author, signal);
+    const same = found.find((c) => c.isbn && (normalizeIsbn(c.isbn) === isbn));
+    return (same || found[0])?.full || '';
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    return '';
+  }
+}
+
+/** When the lookup found no cover: try harder. Resolves to a cover link or ''. */
+export async function findCoverForIsbn(isbn, title, author, signal) {
+  return (await openLibraryCoverByIsbn(isbn, signal)) || (await coverByName(isbn, title, author, signal));
 }
 
 /** Looks a book up by ISBN-13. Resolves to { title, author, coverUrl } or null. */
 export async function lookupIsbn(isbn, signal) {
-  let ol = null;
-  try {
-    ol = await fromOpenLibrary(isbn, signal);
-  } catch (err) {
-    if (err.name === 'AbortError') throw err;
-  }
-  if (ol?.title && ol.author && ol.coverUrl) return ol;
-
-  let gb = null;
-  try {
-    gb = await fromGoogleBooks(isbn, signal);
-  } catch (err) {
-    if (err.name === 'AbortError') throw err;
-  }
-  if (!ol && !gb) return null;
-  // Fill any gaps in one answer from the other.
-  return {
-    title: ol?.title || gb?.title || '',
-    author: ol?.author || gb?.author || '',
-    coverUrl: ol?.coverUrl || gb?.coverUrl || '',
+  const ask = async (source) => {
+    try {
+      return await source(isbn, signal);
+    } catch (err) {
+      if (err.name === 'AbortError') throw err;
+      return null; // that service is down or refused: try the next one
+    }
   };
+  const complete = (b) => b.title && b.author && b.coverUrl;
+
+  // Each source fills in what the ones before it were missing.
+  const book = { title: '', author: '', coverUrl: '' };
+  let found = false;
+  for (const source of [fromOpenLibrary, fromOpenLibrarySearch, fromGoogleBooks]) {
+    const answer = await ask(source);
+    if (!answer) continue;
+    found = true;
+    for (const key of Object.keys(book)) book[key] ||= answer[key] || '';
+    if (complete(book)) break;
+  }
+  return found ? book : null;
 }

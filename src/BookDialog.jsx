@@ -3,7 +3,7 @@ import { ask } from './Confirm.jsx';
 import { Cover } from './Book.jsx';
 import { resizeImage } from './storage.js';
 import { findCovers, keepCopy } from './covers.js';
-import { lookupIsbn } from './isbn.js';
+import { findCoverForIsbn, lookupIsbn } from './isbn.js';
 import { findDuplicate } from './duplicates.js';
 
 export default function BookDialog({ mode, book, prefill, books = [], list, onClose, onSave, onDelete, onMoveToLibrary }) {
@@ -19,8 +19,13 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const [urlDraft, setUrlDraft] = useState('');
   const [error, setError] = useState('');
   const [isbn, setIsbn] = useState(book?.isbn ?? prefill?.isbn ?? '');
-  const [lookup, setLookup] = useState(prefill?.isbn ? 'loading' : null); // 'loading' | 'found' | 'missing'
+  const [lookup, setLookup] = useState(prefill?.isbn ? 'loading' : null); // 'loading' | 'cover' | 'found' | 'nocover' | 'missing'
   const typedRef = useRef(false); // stop the lookup overwriting what the user typed
+  const chosenCover = useRef(false); // same for a cover the user picked
+  const chooseCover = (value) => {
+    chosenCover.current = true;
+    setCover(value);
+  };
   const [search, setSearch] = useState(null); // { status: 'loading'|'done'|'error', results, message, for }
   const [pickedKey, setPickedKey] = useState('');
   const [saving, setSaving] = useState(false);
@@ -41,12 +46,19 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
             setTitle(found.title);
             setAuthor(found.author);
           }
-          setLookup('found');
-          if (found.coverUrl) {
-            setCover(found.coverUrl);
+          // Title and author show straight away; a missing cover is searched for after.
+          let coverUrl = found.coverUrl;
+          if (!coverUrl) {
+            setLookup('cover');
+            coverUrl = await findCoverForIsbn(prefill.isbn, found.title, found.author, ctrl.signal);
+            if (ctrl.signal.aborted) return;
+          }
+          setLookup(coverUrl ? 'found' : 'nocover');
+          if (coverUrl && !chosenCover.current) {
+            setCover(coverUrl);
             setSaving(true);
-            const kept = await keepCopy(found.coverUrl);
-            if (!ctrl.signal.aborted) setCover(kept);
+            const kept = await keepCopy(coverUrl);
+            if (!ctrl.signal.aborted && !chosenCover.current) setCover(kept);
             setSaving(false);
           }
         })
@@ -73,7 +85,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
     e.target.value = '';
     if (!file) return;
     try {
-      setCover(await resizeImage(file));
+      chooseCover(await resizeImage(file));
       setIsbn('');
       setPickedKey('');
       setError('');
@@ -88,7 +100,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
       setError('Paste a full image link starting with http:// or https://');
       return;
     }
-    setCover(u);
+    chooseCover(u);
     setIsbn('');
     setPickedKey('');
     setUrlDraft('');
@@ -115,7 +127,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const pickCover = async (c) => {
     setPickedKey(c.key);
     setSaving(true);
-    setCover(c.thumb); // show it straight away
+    chooseCover(c.thumb); // show it straight away
     const kept = await keepCopy(c.full);
     setCover(kept);
     setIsbn(c.isbn);
@@ -150,6 +162,10 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
           <div className="notices" role="status">
             {lookup === 'loading' && <p className="notice">Looking up ISBN {isbn}…</p>}
             {lookup === 'found' && <p className="notice ok">Found ISBN {isbn}. Check the details, then add it.</p>}
+            {lookup === 'cover' && <p className="notice ok">Found ISBN {isbn}. Looking for a cover…</p>}
+            {lookup === 'nocover' && (
+              <p className="notice ok">Found ISBN {isbn}, but no cover for it. Try Find covers, or upload a photo of it.</p>
+            )}
             {lookup === 'missing' && (
               <p className="notice">ISBN {isbn} isn’t in the book databases yet. Type the title and author, then try Find covers or upload a photo.</p>
             )}
@@ -167,7 +183,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
               Upload cover
             </button>
             {cover && (
-              <button type="button" className="link" onClick={() => { setCover(''); setIsbn(''); setPickedKey(''); }}>
+              <button type="button" className="link" onClick={() => { chooseCover(''); setIsbn(''); setPickedKey(''); }}>
                 Remove cover
               </button>
             )}
