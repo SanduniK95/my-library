@@ -172,7 +172,7 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   justify-content: space-between;
   column-gap: var(--gap);
   padding: 0 36px;
-  min-height: calc(var(--row-h) * 2);
+  min-height: calc(var(--row-h) * 3); /* a short list still looks like a full bookcase */
   margin: 0 -18px; /* planks run into the frame */
   /* Each row: back panel with a soft top shadow, then a plank. */
   background: repeating-linear-gradient(
