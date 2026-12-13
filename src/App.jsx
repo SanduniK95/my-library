@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Book from './Book.jsx';
 import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
+import SortMenu from './SortMenu.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
 
@@ -199,14 +200,7 @@ export default function App() {
               ))}
             </div>
           )}
-          <label className="sort">
-            <span className="sr-only">Sort by</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="added">Newest first</option>
-              <option value="title">Title A–Z</option>
-              <option value="author">Author A–Z</option>
-            </select>
-          </label>
+          <SortMenu value={sort} onChange={setSort} />
         </div>
         <div className="actions">
           <button type="button" className="add scan" onClick={() => setScanning(true)}>
