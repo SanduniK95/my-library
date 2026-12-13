@@ -132,6 +132,30 @@ export function useLibrary() {
     return book;
   };
 
+  // Many books at once (CSV import). The first in the list counts as the newest,
+  // so "Newest first" shows them in the file's order.
+  const addMany = (list, { list: where = 'library', read = false } = {}) => {
+    const now = Date.now();
+    const made = list.map((data, i) => ({
+      read,
+      cover: '',
+      isbn: '',
+      author: '',
+      ...data,
+      list: where,
+      id: newId(),
+      addedAt: now - i,
+    }));
+    if (signedIn) report(cloud.putMany(user.uid, made));
+    else setLocalBooks((prev) => [...prev, ...made]);
+    const n = made.length;
+    setMessage({
+      kind: 'info',
+      text: `Added ${n} book${n === 1 ? '' : 's'} to your ${where === 'wishlist' ? 'wishlist' : 'bookcase'}.`,
+    });
+    return made;
+  };
+
   const update = (id, patch) => {
     if (signedIn) report(cloud.patch(user.uid, id, patch));
     else setLocalBooks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -166,6 +190,7 @@ export function useLibrary() {
     signIn: () => cloud?.signIn().catch((err) => setMessage({ kind: 'error', text: friendly(err) })),
     signOut: () => cloud?.signOut(),
     add,
+    addMany,
     update,
     remove,
     replaceAll,

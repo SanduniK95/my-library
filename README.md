@@ -10,6 +10,7 @@ A small home-library app in the style of a face-out bookcase: your books stand o
 - **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in, and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
 - Adding a book you already have shows a warning as you type, matching by ISBN or by title and author (accents, capitals and subtitles ignored). You can still **Add anyway**; if the match is on your wishlist, you can move it to the bookcase instead.
 - When a wishlist book arrives, open it and choose **Got it → move to bookcase**.
+- **Import from CSV** (bottom of the page) adds a list of books from a spreadsheet: a Title column and an Author column, or titles in the first column and authors in the second. You see the list first, choose Bookcase or Wishlist and Read or Not read, and books you already have (or that are listed twice) are skipped. Imported books start with drawn covers.
 
 ## Run it
 

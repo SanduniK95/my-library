@@ -272,6 +272,30 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
 .danger { border: 0; background: transparent; color: #9f1239; padding: 0 8px; }
 button:disabled { opacity: 0.5; cursor: default; }
 
+/* Import from CSV (src/ImportDialog.jsx) */
+.import-hint { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: #46524f; }
+.import-file { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
+.import-name { font-size: 14px; color: #46524f; overflow-wrap: anywhere; }
+.import-summary { margin: 0 0 12px; font-size: 15px; }
+.import-summary strong { color: #115e59; }
+.import-options { display: flex; flex-wrap: wrap; gap: 12px 16px; margin: 16px 0; }
+.import-option { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+.import-option .label { font-size: 13px; font-weight: 600; color: #46524f; }
+.import-list {
+  margin: 0; padding: 4px 0; list-style: none; max-height: min(46vh, 420px); overflow-y: auto;
+  border: 1px solid #e4ddcf; border-radius: 10px; background: #fff;
+}
+.import-list li { display: flex; flex-direction: column; gap: 2px; padding: 9px 14px; border-top: 1px solid #f0ebe0; }
+.import-list li:first-child { border-top: 0; }
+.import-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.import-author { font-size: 13px; color: #5d6966; }
+.import-author.none { font-style: italic; color: #8a9491; }
+.import-skipped { margin-top: 14px; }
+.import-skipped .link { color: #0f766e; padding: 6px 0; }
+.import-list.skipped { margin-top: 8px; background: #f6f2ea; }
+.import-list.skipped .import-title { font-weight: 500; color: #46524f; }
+.import .notice { margin-bottom: 12px; }
+
 /* ---------- Tablets: four books per shelf that grow with the screen ---------- */
 @media (min-width: 641px) and (max-width: 1023px) {
   :root {
@@ -355,6 +379,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   .fields { flex-basis: 100%; }
   .fields input { font-size: 16px; } /* 16px stops phones zooming into the field */
   .scan-alt input, .search input { font-size: 16px; }
+  .import-list { max-height: none; }
   .picker-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: none; }
   .viewfinder { aspect-ratio: 4 / 3; }
 }

@@ -3,6 +3,7 @@ import Book from './Book.jsx';
 import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
 import SortMenu from './SortMenu.jsx';
+import ImportDialog from './ImportDialog.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
 
@@ -18,6 +19,7 @@ export default function App() {
   const [sort, setSort] = useState('added'); // 'added' | 'title' | 'author'
   const [dialog, setDialog] = useState(null); // { mode: 'add', prefill? } | { mode: 'edit', book }
   const [scanning, setScanning] = useState(false);
+  const [importing, setImporting] = useState(false);
   const importRef = useRef(null);
   const closedByBack = useRef(false);
 
@@ -36,7 +38,7 @@ export default function App() {
   }, [ready]);
 
   // Phone back button: close the open dialog or scanner instead of leaving the app.
-  const modalOpen = !!dialog || scanning;
+  const modalOpen = !!dialog || scanning || importing;
   useEffect(() => {
     if (!modalOpen) return;
     history.pushState({ modal: true }, '');
@@ -45,6 +47,7 @@ export default function App() {
       closedByBack.current = true;
       setDialog(null);
       setScanning(false);
+      setImporting(false);
     };
     window.addEventListener('popstate', onPop);
     return () => {
@@ -262,9 +265,25 @@ export default function App() {
         )}
         <button type="button" className="link" onClick={exportBackup}>Download backup</button>
         <button type="button" className="link" onClick={() => importRef.current?.click()}>Restore backup</button>
+        <button type="button" className="link" onClick={() => setImporting(true)}>Import from CSV</button>
         <span className="version">{__APP_VERSION__}</span>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
       </footer>
+
+      {importing && (
+        <ImportDialog
+          books={books}
+          defaultList={tab}
+          onClose={() => setImporting(false)}
+          onImport={(list, options) => {
+            lib.addMany(list, options);
+            setImporting(false);
+            setTab(options.list);
+            setFilter('all');
+            setQuery('');
+          }}
+        />
+      )}
 
       {scanning && (
         <Scanner

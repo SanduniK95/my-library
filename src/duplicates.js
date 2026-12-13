@@ -34,12 +34,12 @@ export function findDuplicate(books, draft, excludeId) {
   const isbn = (draft.isbn || '').trim();
   const tk = titleKey(draft.title);
   for (const b of books) {
-    if (b.id === excludeId) continue;
+    if (excludeId && b.id === excludeId) continue;
     if (isbn && b.isbn && b.isbn === isbn) return { book: b, sameEdition: true };
   }
   if (!tk) return null;
   for (const b of books) {
-    if (b.id === excludeId) continue;
+    if (excludeId && b.id === excludeId) continue;
     if (titleKey(b.title) === tk && sameAuthor(b.author, draft.author)) {
       const sameEdition = isbn && b.isbn ? false : null;
       return { book: b, sameEdition };
