@@ -8,6 +8,7 @@ import AccountMenu from './AccountMenu.jsx';
 import Settings from './Settings.jsx';
 import FilterSheet from './FilterSheet.jsx';
 import SearchAnswer from './SearchAnswer.jsx';
+import PickCard from './PickCard.jsx';
 import useSlimBar from './useSlimBar.js';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
@@ -41,6 +42,27 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  // A one-time tip beside the "Pick my next read" button on phones.
+  const [pickTip, setPickTip] = useState(() => {
+    try {
+      return !localStorage.getItem('pickTipSeen');
+    } catch {
+      return false;
+    }
+  });
+  const hidePickTip = () => {
+    setPickTip(false);
+    try {
+      localStorage.setItem('pickTipSeen', '1');
+    } catch {
+      /* private mode: the tip just shows again next time */
+    }
+  };
+  const openPicker = () => {
+    hidePickTip();
+    setPicking(true);
+  };
   const closedByBack = useRef(false);
   const headerRef = useRef(null);
   const searchRef = useRef(null);
@@ -68,7 +90,7 @@ export default function App() {
   }, [ready]);
 
   // Phone back button: close the open dialog or scanner instead of leaving the app.
-  const modalOpen = !!dialog || scanning || importing || settingsOpen || sheetOpen;
+  const modalOpen = !!dialog || scanning || importing || settingsOpen || sheetOpen || picking;
   useEffect(() => {
     if (!modalOpen) return;
     history.pushState({ modal: true }, '');
@@ -80,6 +102,7 @@ export default function App() {
       setImporting(false);
       setSettingsOpen(false);
       setSheetOpen(false);
+      setPicking(false);
     };
     window.addEventListener('popstate', onPop);
     return () => {
@@ -92,6 +115,7 @@ export default function App() {
   const library = books.filter((b) => b.list === 'library');
   const wishlist = books.filter((b) => b.list === 'wishlist');
   const readCount = library.filter((b) => b.read).length;
+  const unread = library.filter((b) => !b.read);
 
   const visible = useMemo(() => {
     const q = normalize(query);
@@ -200,6 +224,20 @@ export default function App() {
 
   // On phones the filter and sort live behind one button; a dot shows when either is changed.
   const viewChanged = (isLibrary && filter !== 'all') || sort !== 'added';
+  const canPick = loaded && isLibrary && unread.length > 0 && !query.trim();
+
+  const dice = (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+      <g fill="currentColor" stroke="none">
+        <circle cx="8.5" cy="8.5" r="1.3" />
+        <circle cx="15.5" cy="8.5" r="1.3" />
+        <circle cx="12" cy="12" r="1.3" />
+        <circle cx="8.5" cy="15.5" r="1.3" />
+        <circle cx="15.5" cy="15.5" r="1.3" />
+      </g>
+    </svg>
+  );
 
   return (
     <div className="page">
@@ -330,6 +368,12 @@ export default function App() {
           {viewChanged && <span className="filter-dot" aria-hidden="true" />}
         </button>
         <div className="controls">
+          {canPick && (
+            <button type="button" className="pick-button" onClick={openPicker}>
+              {dice}
+              Pick my next read
+            </button>
+          )}
           {isLibrary && (
             <div className="pills" role="group" aria-label="Filter by read status">
               {[
@@ -388,6 +432,21 @@ export default function App() {
         )}
       </main>
 
+      {/* Phones: "Pick my next read" floats above the Scan / Add bar. */}
+      {canPick && (
+        <div className="pick-fab-wrap">
+          {pickTip && (
+            <button type="button" className="pick-tip" onClick={hidePickTip} aria-label="Dismiss tip: Finished a book? Let the shelf pick your next one.">
+              Finished a book? Let the shelf pick your next one.
+            </button>
+          )}
+          <button type="button" className="pick-fab" onClick={openPicker}>
+            {dice}
+            Pick my next read
+          </button>
+        </div>
+      )}
+
       {isLibrary && library.length > 0 && !(found && visible.length === 0) && (
         <p className="legend">
           <span className="legend-ribbon" aria-hidden="true" /> A gold bookmark means you’ve read it. Click the bookmark spot to change it.
@@ -403,6 +462,17 @@ export default function App() {
           onFilter={setFilter}
           onSort={setSort}
           onClose={() => setSheetOpen(false)}
+        />
+      )}
+
+      {picking && (
+        <PickCard
+          books={unread}
+          onClose={() => setPicking(false)}
+          onOpen={(book) => {
+            setPicking(false);
+            setDialog({ mode: 'edit', book });
+          }}
         />
       )}
 
