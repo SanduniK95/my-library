@@ -1,9 +1,8 @@
-// Clues for "Blind date with a book": hints drawn from the story (a few words that sum it
-// up, where it is set, the main character's initial), its themes, length and age,
-// found online (Open Library and Google Books, using whichever synopsis says more) by the book's ISBN or title and author.
-// The synopsis itself is never shown, and words that would give the book away
-// (title, author, series) are never used.
-// Only the ISBN, title and author are sent to these services.
+// Facts for the clues on a "Blind date with a book" tag: from its synopsis, the main
+// character's initial and where the story goes (whichever synopsis, Google Books' or Open
+// Library's, tells more of the story); its genres; its length; when it first came out.
+// The synopsis itself is never shown, and words that would give the book away (title,
+// author, series) are never used. Only the ISBN, title and author are sent to these services.
 
 import { googleBooksUrl } from './googleBooks.js';
 
@@ -43,8 +42,6 @@ function storyText(description) {
     .join(' ');
 }
 
-// Everyday words that make poor clues.
-const COMMON = new Set(`about above after again against almost alone along already also although always among another anyone anything around away back became because become becomes before began begin begins behind being believe below beside best better between beyond both bring brings brought came cannot chance change changed changes come comes coming could course day days decide decides different does doing done down during each early either else end ends enough even ever every everyone everything eyes face faced faces fact family find finds first follow following force forced found from full gets getting give given gives going gone good great hand hands happen hard have having head hear heart help here herself high himself home hope house however idea into itself just keep kind knew know known knows last later learn learns least leave leaves left less life like little live lives living long look looking lose lost love made make makes making many matter maybe mean meet meets might mind more most mother father much must myself name near need needs never new next night nothing now number often once only open order other others otherwise over own part past people perhaps place plan point power question quite rather real really reason right same says second seems seen self sets several shall short should show side since small some someone something sometimes soon start starts still story such sure take takes taking tell tells than that their them themselves then there these they thing things think this those though thought three through time times today together told too took toward towards true truth trying turn turns under until upon very want wants watch what when where whether which while whole whose will with within without woman women world would year years young yet your able along already else ever finally himself herself itself until among across whose seems become becoming everything nothing anything something someone everyone anyone whatever whoever twenty thirty forty fifty hundred thousand thousands million first second third last next another every each friends friend enter somewhere forever understands understand undertaken strength influence novel novels tale tales story stories book books reader readers author authors fiction page pages publisher written writer classic instant discover discovers discovery begins beginning ending person persons other`.split(/\s+/));
 // Capitalised words that are not people.
 const NOT_NAME = /^(The|A|An|And|But|When|Then|Now|After|Before|As|In|On|At|Of|For|With|From|To|By|Her|His|Their|Its|One|Two|Three|This|That|These|Those|What|Who|Why|How|Where|If|So|Yet|Or|It|He|She|They|We|You|I|Mr|Mrs|Ms|Dr|Sir|Lady|Lord|King|Queen|Prince|Princess|God|New|North|South|East|West|Civil|War|World|Great|United|States|American|British|English|European|January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Christmas|Earth|Book|Part|Chapter|Volume|Now|Here|There|Soon|Once|Only|Even|Yet)$/;
 
@@ -86,30 +83,6 @@ function placeOf(story, secrets, names) {
   return '';
 }
 
-// Three words that sum up the story: unusual words it leans on, never names or giveaways.
-function keywordsOf(story, secrets) {
-  const firstSentence = sentences(story)[0] || '';
-  const scores = new Map();
-  for (const m of story.matchAll(/(?<![\w’'-])[a-zA-Z][a-z]{4,}(?![\w’'-])/g)) {
-    const w = m[0];
-    if (/^[A-Z]/.test(w) && !/[.!?]\s*["“]?$/.test(story.slice(Math.max(0, m.index - 3), m.index)) && m.index > 0) continue; // a name
-    const low = w.toLowerCase();
-    if (COMMON.has(low) || secrets.has(low) || /ly$/.test(low)) continue;
-    if ([...secrets].some((x) => x.length > 3 && low.includes(x))) continue; // e.g. a run-together author name
-    let s = (scores.get(low) || 0) + 2 + low.length / 3;
-    if (firstSentence.includes(w)) s += 1;
-    if (/(ing|ed)$/.test(low)) s -= 1.5;
-    scores.set(low, s);
-  }
-  const picked = [];
-  for (const [w] of [...scores].sort((a, b) => b[1] - a[1])) {
-    if (picked.some((p) => p.slice(0, 5) === w.slice(0, 5))) continue; // statue / statues
-    picked.push(w);
-    if (picked.length === 3) break;
-  }
-  return picked;
-}
-
 /** Turns the story part of a synopsis into clues that point at it without quoting it. */
 function storyClues(text, book) {
   const story = (text || '').slice(0, 1500);
@@ -117,7 +90,7 @@ function storyClues(text, book) {
   const secrets = secretsFor(book);
   const names = namesIn(story, secrets);
   const hero = heroOf(names);
-  return { words: keywordsOf(story, secrets), hero: hero ? hero[0] : '', place: placeOf(story, secrets, names) };
+  return { hero: hero ? hero[0] : '', place: placeOf(story, secrets, names) };
 }
 
 async function getJson(url, signal) {
@@ -132,32 +105,41 @@ async function fromGoogle(book, signal) {
   const infos = (data.items || []).map((it) => it.volumeInfo || {});
   // The edition whose description tells the most story.
   const story = infos.map((v) => storyText(v.description)).sort((a, b) => b.length - a.length)[0] || '';
-  const category = infos.flatMap((v) => v.categories || []).find((c) => !/^fiction$/i.test(c)) || '';
+
   return {
     story,
-    themes: category ? [category.replace(/^fiction\s*\/\s*/i, '').toLowerCase()] : [],
+    subjects: infos.flatMap((v) => v.categories || []),
     pages: infos.find((v) => v.pageCount > 40)?.pageCount || null,
     year: Number(String(infos.find((v) => v.publishedDate)?.publishedDate || '').slice(0, 4)) || null,
   };
 }
 
-const SKIP_SUBJECT = /general|translation|large type|accessible|protected|lending|in library|open library|award|bestseller|reviewed|reading level|^fiction$|^novels?$|^adult$|literature|contemporary|^history$|^juvenile|\(/i;
-// Open Library mixes in subjects from other languages' editions; keep the English ones.
-const FOREIGN = /sch|ung\b|ische|ción|ciones|ficciones|tico\b|joven|roman\b|romántic|littérature|literatur\b/i;
+// Genres, found in Open Library's subjects and Google's categories. The friendly wording for
+// each lives in BlindDate.jsx. Earlier ones win a tie.
+const GENRES = [
+  ['myth', /mytholog|\bgods\b|goddess/i],
+  ['fantasy', /fantasy|magic|dragons?\b|wizards?|witch/i],
+  ['scifi', /science fiction|dystopi|space opera|time travel|robots?\b|aliens?\b/i],
+  ['horror', /horror|ghost|haunted|supernatural/i],
+  ['thriller', /thriller|suspense/i],
+  ['mystery', /mystery|detective|\bcrime\b|murder/i],
+  ['romance', /romance|love stories|man-woman relationships/i],
+  ['historical', /historical|world war|1[6-9]th century|civil war|slavery/i],
+  ['growingUp', /coming of age|bildungsroman|college students|teenagers|young (men|women)\b/i],
+  ['family', /\bfamil(y|ies)\b|mothers and daughters|fathers and sons|sisters|brothers/i],
+  ['friendship', /friendship/i],
+  ['funny', /humou?r|comedy|comic novel/i],
+  ['trueLife', /biography|memoir|autobiography/i],
+  ['selfHelp', /self-help|\bhabits?\b|personal development|success|productivity|behavior modification/i],
+];
 
-function themesFrom(subjects) {
-  const themes = [];
-  for (const raw of subjects || []) {
-    const x = raw.replace(/\s+and\s+/gi, ' & ').replace(/^(genre|subject):/i, '').replace(/,\s*fiction$/i, '').replace(/\s+in fiction$/i, '').trim();
-    if (!/^[A-Za-z ,'&-]+$/.test(x) || /:/.test(raw) && !/^genre:/i.test(raw)) continue;
-    if (SKIP_SUBJECT.test(x) || FOREIGN.test(x) || x.length > 28) continue;
-    const low = x.toLowerCase();
-    // Skip near-repeats ("african american history", "african american women").
-    if (themes.some((t) => t === low || t.split(" ")[0] === low.split(" ")[0])) continue;
-    themes.push(low);
-    if (themes.length === 3) break;
-  }
-  return themes;
+// Subject lists are long and a little noisy (one edition's "science fiction" on The Hobbit), so
+// genres are ranked by how many subjects point to them, and stray ones are dropped.
+function genresFrom(subjects) {
+  const counts = GENRES.map(([key, re], order) => ({ key, order, n: (subjects || []).filter((x) => re.test(x)).length }));
+  const found = counts.filter((g) => g.n > 0).sort((a, b) => b.n - a.n || a.order - b.order);
+  const top = found[0]?.n || 0;
+  return found.filter((g) => g.n >= Math.max(1, top / 3)).slice(0, 2).map((g) => g.key);
 }
 
 async function fromOpenLibrary(book, signal) {
@@ -181,11 +163,11 @@ async function fromOpenLibrary(book, signal) {
       /* the details are a bonus */
     }
   }
-  return { story, themes: themesFrom(subjects), pages: doc.number_of_pages_median || null, year: doc.first_publish_year || null };
+  return { story, subjects: subjects || [], pages: doc.number_of_pages_median || null, year: doc.first_publish_year || null };
 }
 
 /**
- * Resolves to { words, hero, place, themes, pages, year } (any of them may be empty),
+ * Resolves to { hero, place, genres, pages, year } (any of them may be empty),
  * or null when nothing could be found.
  */
 export async function findClues(book, signal) {
@@ -202,13 +184,10 @@ export async function findClues(book, signal) {
     // sales talk is gone (Google's are publisher blurbs, Open Library's are written by readers).
     ...storyClues((g?.story?.length || 0) > (o?.story?.length || 0) ? g.story : o?.story, book),
     source: (g?.story?.length || 0) > (o?.story?.length || 0) ? 'google' : 'openlibrary',
-    themes: (o?.themes?.length ? o.themes : g?.themes) || [],
+    genres: genresFrom([...(o?.subjects || []), ...(g?.subjects || [])]),
     pages: o?.pages || g?.pages || null,
     year: o?.year || g?.year || null, // Open Library knows when it first came out
   };
-  // A theme that only repeats one of the story words (labyrinth, labyrinths) adds nothing.
-  const stems = (clues.words || []).map((w) => w.slice(0, 5));
-  clues.themes = clues.themes.filter((t) => !t.split(/\W+/).some((w) => stems.includes(w.slice(0, 5))));
   cache.set(book.id, clues);
   return clues;
 }

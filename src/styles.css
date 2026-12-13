@@ -879,10 +879,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: 50%; background: #e7dcc2; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .blind-tag-head { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
-.blind-words { margin: 0 0 8px; font-size: 25px; font-weight: 700; line-height: 1.15; }
-.blind-words span { display: block; font-size: 18px; font-weight: 500; }
 .blind-lines { margin: 0; padding: 0; list-style: none; }
-.blind-lines li { position: relative; padding-left: 16px; }
+.blind-lines li { position: relative; padding-left: 16px; font-size: 21px; line-height: 1.2; }
+.blind-lines li + li { margin-top: 6px; }
 .blind-lines li::before { content: '~'; position: absolute; left: 0; }
 .blind-writing { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 6px; }
 .blind-writing i {
@@ -962,6 +961,6 @@ button:disabled { opacity: 0.5; cursor: default; }
   /* Room at the end of the shelves so the floating button never hides the last books. */
   .legend { padding-bottom: 64px; }
 }
-/* Once unwrapped, the book and its title sit in the middle of the space. */
-.blind-stage.open > :first-child { margin-top: auto; }
-.blind-stage.open > :last-child { margin-bottom: auto; }
+/* The parcel and its tag (or, once unwrapped, the book and its title) sit in the middle of the space. */
+.blind-stage > :first-child { margin-top: auto; }
+.blind-stage > :last-child { margin-bottom: auto; }
