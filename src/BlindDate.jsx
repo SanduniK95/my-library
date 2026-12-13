@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Cover } from './Book.jsx';
-import { findClues, redact } from './clues.js';
+import { findClues } from './clues.js';
 
 const pickFrom = (books, lastId) => {
   // A fresh book each time, when there's more than one to choose from.
@@ -41,33 +41,27 @@ function Clues({ book, clues }) {
       </div>
     );
   }
+  // Story clues first (drawn from the synopsis, never quoting it), then the facts.
   const lines = [];
+  if (clues?.hero) lines.push(`the main character’s name begins with ${clues.hero}`);
+  if (clues?.place) lines.push(`takes you to ${clues.place}`);
   if (clues?.themes?.length) lines.push(`about ${list(clues.themes)}`);
   if (clues && lengthLine(clues)) lines.push(lengthLine(clues));
   if (book.series) lines.push('part of a series');
   if (shelfLine(book)) lines.push(shelfLine(book));
   // With little to go on, a gentle nudge about the author.
   const initial = (book.author || '').trim().split(/\s+/).at(-1)?.[0];
-  if (!clues?.story && initial) lines.push(`the author’s surname begins with ${initial.toUpperCase()}`);
+  if (!clues?.words?.length && initial) lines.unshift(`the author’s surname begins with ${initial.toUpperCase()}`);
   return (
     <>
-      {clues?.story && (
-        <p className="blind-story">
-          “
-          {redact(clues.story, book).map((part, i) =>
-            part.hidden ? (
-              <span key={i} className="blind-redact" title="A word that would give it away">
-                {part.text}
-              </span>
-            ) : (
-              <span key={i}>{part.text}</span>
-            ),
-          )}
-          ”
+      {clues?.words?.length > 0 && (
+        <p className="blind-words">
+          <span>the story in {clues.words.length === 3 ? 'three' : 'a few'} words</span>
+          {clues.words.join(' · ')}
         </p>
       )}
       <ul className="blind-lines">
-        {lines.slice(0, clues?.story ? 3 : 4).map((line) => (
+        {lines.slice(0, 4).map((line) => (
           <li key={line}>{line}</li>
         ))}
       </ul>
@@ -163,9 +157,11 @@ export default function BlindDate({ books, onClose, onOpen }) {
               {book.author && <p className="pick-author">{book.author}</p>}
             </div>
           ) : (
-            <div className="blind-tag" key={`tag${round}`} aria-live="polite">
-              <p className="blind-tag-head">Clues</p>
-              <Clues book={book} clues={clues} />
+            <div className="blind-tag-wrap" key={`tag${round}`}>
+              <div className="blind-tag" aria-live="polite">
+                <p className="blind-tag-head">Clues</p>
+                <Clues book={book} clues={clues} />
+              </div>
             </div>
           )}
         </div>

@@ -812,7 +812,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* The parcel: the book under brown paper and twine. Unwrapping tears the paper away. */
 .blind-parcel {
   --pw: min(186px, 26dvh); position: relative; flex: none; width: var(--pw); height: calc(var(--pw) * 1.5);
-  transform: rotate(-3deg); animation: blind-arrive 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform: rotate(-3deg); animation: blind-arrive 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 @keyframes blind-arrive { from { opacity: 0; transform: translateY(-40px) rotate(-10deg) scale(0.9); } }
 .blind-stage.open .blind-parcel { transform: none; transition: transform 0.5s 0.3s; }
@@ -839,7 +839,12 @@ button:disabled { opacity: 0.5; cursor: default; }
   right: -3px; border-radius: 0 4px 4px 0;
   clip-path: polygon(8% 0, 100% 0, 100% 100%, 7% 100%, 0 95%, 8% 88%, 0 79%, 10% 70%, 0 61%, 9% 52%, 0 43%, 7% 34%, 0 25%, 10% 16%, 0 8%);
 }
-.blind-parcel { filter: drop-shadow(0 22px 22px rgba(60, 40, 15, 0.35)); }
+/* The parcel's shadow is its own layer: a shadow filter on the tilted parcel would turn it into
+   a picture first and then tilt that, which blurs the twine and lettering. */
+.blind-parcel::before {
+  content: ''; position: absolute; inset: 8px 6px -2px; border-radius: 6px;
+  box-shadow: 0 22px 30px -8px rgba(60, 40, 15, 0.45);
+}
 .blind-stage.open .blind-paper.left { transform: translate(-70%, 30px) rotate(-28deg); opacity: 0; }
 .blind-stage.open .blind-paper.right { transform: translate(70%, 40px) rotate(24deg); opacity: 0; }
 .blind-twine { position: absolute; transition: opacity 0.2s; }
@@ -856,13 +861,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .blind-parcel .pick-sparkle { animation-delay: 0.7s; }
 
 /* The tag of clues, tied on with a bit of twine. */
+/* Same for the tag: the shadow sits on an untilted wrapper, the tilt on the tag inside it. */
+.blind-tag-wrap {
+  flex: none; width: min(320px, 100%); margin-top: -22px; margin-left: 24px;
+  filter: drop-shadow(0 10px 14px rgba(60, 40, 15, 0.35));
+}
 .blind-tag {
-  position: relative; flex: none; width: min(320px, 100%); box-sizing: border-box; margin-top: -22px; margin-left: 24px;
+  position: relative;
   padding: 24px 18px 16px; background: #fbf5e6; transform: rotate(2.5deg);
   clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
-  filter: drop-shadow(0 10px 14px rgba(60, 40, 15, 0.35));
   font: 500 19px/1.25 Caveat, 'Segoe Print', cursive; color: #2a2620;
-  animation: blind-tag-in 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: blind-tag-in 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 @keyframes blind-tag-in { from { opacity: 0; transform: translateY(-12px) rotate(8deg); } }
 .blind-tag::before {
@@ -870,11 +879,8 @@ button:disabled { opacity: 0.5; cursor: default; }
   border-radius: 50%; background: #e7dcc2; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .blind-tag-head { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
-.blind-story { margin: 0 0 8px; }
-.blind-redact {
-  border-radius: 2px; background: #2a2620; color: transparent; box-decoration-break: clone; -webkit-box-decoration-break: clone;
-  user-select: none;
-}
+.blind-words { margin: 0 0 8px; font-size: 25px; font-weight: 700; line-height: 1.15; }
+.blind-words span { display: block; font-size: 18px; font-weight: 500; }
 .blind-lines { margin: 0; padding: 0; list-style: none; }
 .blind-lines li { position: relative; padding-left: 16px; }
 .blind-lines li::before { content: '~'; position: absolute; left: 0; }
@@ -959,4 +965,3 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* Once unwrapped, the book and its title sit in the middle of the space. */
 .blind-stage.open > :first-child { margin-top: auto; }
 .blind-stage.open > :last-child { margin-bottom: auto; }
-.blind-redact { margin: 0 2px; }
