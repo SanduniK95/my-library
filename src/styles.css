@@ -880,7 +880,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .blind-tag-head { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
 .blind-lines { margin: 0; padding: 0; list-style: none; }
-.blind-lines li { position: relative; padding-left: 16px; font-size: 21px; line-height: 1.2; }
+.blind-lines li { position: relative; padding-left: 16px; font-size: 20px; line-height: 1.2; }
 .blind-lines li + li { margin-top: 6px; }
 .blind-lines li::before { content: '~'; position: absolute; left: 0; }
 .blind-writing { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 6px; }
@@ -964,3 +964,4 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* The parcel and its tag (or, once unwrapped, the book and its title) sit in the middle of the space. */
 .blind-stage > :first-child { margin-top: auto; }
 .blind-stage > :last-child { margin-bottom: auto; }
+.blind-none { margin: 0; font-size: 21px; line-height: 1.2; }

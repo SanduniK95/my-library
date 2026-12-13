@@ -468,7 +468,6 @@ export default function App() {
       {picking && (
         <BlindDate
           books={unread}
-          library={library}
           onClose={() => setPicking(false)}
           onOpen={(book) => {
             setPicking(false);

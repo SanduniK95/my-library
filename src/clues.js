@@ -1,26 +1,15 @@
-// Facts for the clues on a "Blind date with a book" tag: from its synopsis, the main
-// character's initial and where the story goes (whichever synopsis, Google Books' or Open
-// Library's, tells more of the story); its genres; its length; when it first came out.
-// The synopsis itself is never shown, and words that would give the book away (title,
-// author, series) are never used. Only the ISBN, title and author are sent to these services.
+// Clues for "Blind date with a book", written by Gemini through Firebase AI Logic.
+// The app finds the book's synopsis (Google Books or Open Library, whichever tells more of the
+// story) and asks Gemini for a few warm, spoiler-free clues. Each book's clues are written
+// once and kept on this device. Only the book's title, author and synopsis are sent.
 
+import { getApp, getApps, initializeApp } from 'firebase/app';
+import { firebaseConfig } from './firebaseConfig.js';
 import { googleBooksUrl } from './googleBooks.js';
 
-const cache = new Map();
-
-const STOP = new Set(['the', 'and', 'a', 'an', 'of', 'in', 'on', 'to', 'for', 'with', 'from', 'at', 'by', 'or', 'is', 'my', 'your', 'our', 'his', 'her', 'its']);
 // Sentences that sell the book rather than tell its story.
 const BLURB = /\b(author|bestsell|best-sell|million|copies|acclaim|award|prize|booker|pulitzer|edition|publication|published|translat|readers?|new york times|bestseller|classic of|masterpiece|now a major|film|movie|series)\b/i;
 
-const words = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').match(/[a-z0-9']+/g) || [];
-
-// "secret" words: from the title, the author's name and the series name.
-function secretsFor(book) {
-  const set = new Set();
-  for (const w of [...words(book.title), ...words(book.series)]) if (w.length > 2 && !STOP.has(w)) set.add(w.replace(/'s$/, ''));
-  for (const w of words(book.author)) if (w.length > 1) set.add(w.replace(/'s$/, ''));
-  return set;
-}
 
 const sentences = (text) =>
   (text || '')
@@ -42,56 +31,6 @@ function storyText(description) {
     .join(' ');
 }
 
-// Capitalised words that are not people.
-const NOT_NAME = /^(The|A|An|And|But|When|Then|Now|After|Before|As|In|On|At|Of|For|With|From|To|By|Her|His|Their|Its|One|Two|Three|This|That|These|Those|What|Who|Why|How|Where|If|So|Yet|Or|It|He|She|They|We|You|I|Mr|Mrs|Ms|Dr|Sir|Lady|Lord|King|Queen|Prince|Princess|God|New|North|South|East|West|Civil|War|World|Great|United|States|American|British|English|European|January|February|March|April|May|June|July|August|September|October|November|December|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Christmas|Earth|Book|Part|Chapter|Volume|Now|Here|There|Soon|Once|Only|Even|Yet)$/;
-
-// The main character: the name the story mentions most, ideally given in full somewhere.
-function namesIn(story, secrets) {
-  const counts = new Map();
-  for (const m of story.matchAll(/(?<![\w’'-])[A-Z][a-z]{2,}/g)) {
-    const word = m[0];
-    if (NOT_NAME.test(word) || secrets.has(word.toLowerCase())) continue;
-    const before = story.slice(Math.max(0, m.index - 12), m.index);
-    if (/\b(in|at|from|across|near|into)\s+(the\s+)?$/.test(before)) continue; // a place
-    const next = /^\s+([A-Z][a-z]+)/.exec(story.slice(m.index + word.length))?.[1];
-    const full = next && !NOT_NAME.test(next);
-    const sentenceStart = m.index === 0 || /[.!?]\s*["“]?$/.test(before);
-    // A capital at the start of a sentence is only a name when a surname follows.
-    if (sentenceStart && !full) continue;
-    // Skip the surname itself: it was counted with the first name.
-    if (/[A-Z][a-z]+\s+$/.test(before) && !/[.!?,;]\s*$/.test(before) && !NOT_NAME.test(before.trim().split(/\s+/).at(-1))) continue;
-    counts.set(word, (counts.get(word) || 0) + (full ? 2 : 1));
-  }
-  return counts;
-}
-
-function heroOf(counts) {
-  const best = [...counts].sort((a, b) => b[1] - a[1])[0];
-  // Named in full once and mentioned again, or mentioned three times.
-  return best && best[1] >= 3 ? best[0] : '';
-}
-
-// Where it happens: a capitalised place after "in" or "across".
-function placeOf(story, secrets, names) {
-  const re = /\b(?:in|across|around)\s+(the\s+)?((?:[A-Z][a-z]+)(?:\s+[A-Z][a-z]+){0,2})/g;
-  for (const m of story.matchAll(re)) {
-    const place = m[2];
-    const first = place.split(' ')[0];
-    if (NOT_NAME.test(first) || names.has(first) || place.split(' ').some((w) => secrets.has(w.toLowerCase()))) continue;
-    return `${m[1] ? 'the ' : ''}${place}`;
-  }
-  return '';
-}
-
-/** Turns the story part of a synopsis into clues that point at it without quoting it. */
-function storyClues(text, book) {
-  const story = (text || '').slice(0, 1500);
-  if (!story) return {};
-  const secrets = secretsFor(book);
-  const names = namesIn(story, secrets);
-  const hero = heroOf(names);
-  return { hero: hero ? hero[0] : '', place: placeOf(story, secrets, names) };
-}
 
 async function getJson(url, signal) {
   const res = await fetch(url, { signal });
@@ -112,34 +51,6 @@ async function fromGoogle(book, signal) {
     pages: infos.find((v) => v.pageCount > 40)?.pageCount || null,
     year: Number(String(infos.find((v) => v.publishedDate)?.publishedDate || '').slice(0, 4)) || null,
   };
-}
-
-// Genres, found in Open Library's subjects and Google's categories. The friendly wording for
-// each lives in BlindDate.jsx. Earlier ones win a tie.
-const GENRES = [
-  ['myth', /mytholog|\bgods\b|goddess/i],
-  ['fantasy', /fantasy|magic|dragons?\b|wizards?|witch/i],
-  ['scifi', /science fiction|dystopi|space opera|time travel|robots?\b|aliens?\b/i],
-  ['horror', /horror|ghost|haunted|supernatural/i],
-  ['thriller', /thriller|suspense/i],
-  ['mystery', /mystery|detective|\bcrime\b|murder/i],
-  ['romance', /romance|love stories|man-woman relationships/i],
-  ['historical', /historical|world war|1[6-9]th century|civil war|slavery/i],
-  ['growingUp', /coming of age|bildungsroman|college students|teenagers|young (men|women)\b/i],
-  ['family', /\bfamil(y|ies)\b|mothers and daughters|fathers and sons|sisters|brothers/i],
-  ['friendship', /friendship/i],
-  ['funny', /humou?r|comedy|comic novel/i],
-  ['trueLife', /biography|memoir|autobiography/i],
-  ['selfHelp', /self-help|\bhabits?\b|personal development|success|productivity|behavior modification/i],
-];
-
-// Subject lists are long and a little noisy (one edition's "science fiction" on The Hobbit), so
-// genres are ranked by how many subjects point to them, and stray ones are dropped.
-function genresFrom(subjects) {
-  const counts = GENRES.map(([key, re], order) => ({ key, order, n: (subjects || []).filter((x) => re.test(x)).length }));
-  const found = counts.filter((g) => g.n > 0).sort((a, b) => b.n - a.n || a.order - b.order);
-  const top = found[0]?.n || 0;
-  return found.filter((g) => g.n >= Math.max(1, top / 3)).slice(0, 2).map((g) => g.key);
 }
 
 async function fromOpenLibrary(book, signal) {
@@ -163,31 +74,121 @@ async function fromOpenLibrary(book, signal) {
       /* the details are a bonus */
     }
   }
-  return { story, subjects: subjects || [], pages: doc.number_of_pages_median || null, year: doc.first_publish_year || null };
+  return { story, subjects: (subjects || []).slice(0, 12), pages: doc.number_of_pages_median || null, year: doc.first_publish_year || null };
 }
 
-/**
- * Resolves to { hero, place, genres, pages, year } (any of them may be empty),
- * or null when nothing could be found.
- */
-export async function findClues(book, signal) {
-  if (cache.has(book.id)) return cache.get(book.id);
-  const timeout = AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined;
-  const both = timeout && AbortSignal.any ? AbortSignal.any([signal, timeout].filter(Boolean)) : signal;
-  const [gb, ol] = await Promise.allSettled([fromGoogle(book, both), fromOpenLibrary(book, both)]);
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+// The synopsis with the most story in it, plus a few facts for Gemini to draw on.
+async function findDetails(book, signal) {
+  const [gb, ol] = await Promise.allSettled([fromGoogle(book, signal), fromOpenLibrary(book, signal)]);
   const g = gb.status === 'fulfilled' ? gb.value : null;
   const o = ol.status === 'fulfilled' ? ol.value : null;
-  if (!g && !o) return null;
-  const clues = {
-    // Both sources may have a synopsis: use the one that tells more of the story once the
-    // sales talk is gone (Google's are publisher blurbs, Open Library's are written by readers).
-    ...storyClues((g?.story?.length || 0) > (o?.story?.length || 0) ? g.story : o?.story, book),
-    source: (g?.story?.length || 0) > (o?.story?.length || 0) ? 'google' : 'openlibrary',
-    genres: genresFrom([...(o?.subjects || []), ...(g?.subjects || [])]),
+  const synopsis = (g?.story?.length || 0) > (o?.story?.length || 0) ? g.story : o?.story || '';
+  return {
+    synopsis: synopsis.slice(0, 2500),
+    subjects: [...(o?.subjects || []), ...(g?.subjects || [])].slice(0, 15),
     pages: o?.pages || g?.pages || null,
     year: o?.year || g?.year || null, // Open Library knows when it first came out
   };
-  cache.set(book.id, clues);
-  return clues;
+}
+
+// ---- Gemini ------------------------------------------------------------------------------
+
+export const MODEL = 'gemini-3.6-flash';
+
+const INSTRUCTIONS = `You write the clue tag for a "blind date with a book": a book wrapped in brown paper so
+the reader can't see what it is. Using the synopsis and facts you are given, write exactly 4 clues
+that make the reader curious about the story without giving it away.
+
+Rules:
+- Never use the book's title, the author's name, the series name, or any character's name.
+  You may hint at a main character with their role ("a reluctant cadet") or, at most, an initial.
+- No spoilers: hint only at the premise and the first part of the story. Never mention twists,
+  deaths, who did it, how it ends, or anything the synopsis says happens later.
+- Each clue is one short sentence of no more than 14 words, warm and friendly, written like a
+  handwritten note from a bookseller. Make one of the four a little playful or funny.
+- Mix it up: something about the premise, the world or setting, the feeling or mood, and who
+  might love it. Do not mention page counts or dates.
+- Write in British English, with no emoji and no hashtags.
+- If the synopsis is missing or too thin, rely on what you reliably know about this exact book.
+  If you don't know the book well enough, return an empty list rather than guess.`;
+
+let modelPromise = null;
+function geminiModel() {
+  modelPromise ??= import('firebase/ai').then(({ getAI, getGenerativeModel, GoogleAIBackend, Schema }) => {
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    return getGenerativeModel(ai, {
+      model: MODEL,
+      systemInstruction: INSTRUCTIONS,
+      generationConfig: {
+        temperature: 0.9,
+        responseMimeType: 'application/json',
+        responseSchema: Schema.object({ properties: { clues: Schema.array({ items: Schema.string() }) } }),
+      },
+    });
+  });
+  return modelPromise;
+}
+
+const KEY = 'clues:v1:';
+// Saved per book, and tied to its title and author so an edited book gets fresh clues.
+const savedKey = (book) => `${KEY}${book.id}:${book.title}|${book.author || ''}`;
+
+function saved(book) {
+  try {
+    const list = JSON.parse(localStorage.getItem(savedKey(book)) || 'null');
+    return Array.isArray(list) && list.length ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+// Words that would give the book away; a clue containing one is dropped.
+function giveaways(book) {
+  const words = `${book.title} ${book.author || ''} ${book.series || ''}`.toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || [];
+  const common = new Set(['the', 'and', 'with', 'from', 'that', 'this', 'into', 'book', 'books', 'tale', 'life', 'love', 'story', 'world', 'night', 'house', 'time']);
+  return words.filter((w) => !common.has(w));
+}
+
+/**
+ * Resolves to a list of about four clues for this book, or null when none could be written
+ * (no connection, AI Logic not set up, or a book Gemini doesn't know).
+ */
+const writing = new Map(); // one request per book at a time
+
+export function findClues(book, signal) {
+  const kept = saved(book);
+  if (kept) return Promise.resolve(kept);
+  const key = savedKey(book);
+  if (!writing.has(key)) writing.set(key, writeClues(book, signal).finally(() => writing.delete(key)));
+  return writing.get(key);
+}
+
+async function writeClues(book, signal) {
+  const details = await findDetails(book, signal).catch(() => ({}));
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  const facts = [
+    `Title: ${book.title}`,
+    book.author && `Author: ${book.author}`,
+    book.series && `Series: ${book.series} (say only that it's part of a series, if at all)`,
+    details.subjects?.length && `Subjects: ${details.subjects.join('; ')}`,
+    `Synopsis: ${details.synopsis || '(none found)'}`,
+  ].filter(Boolean).join('\n');
+  try {
+    const model = await geminiModel();
+    // Not cancelled when you move on to another parcel: the clues are kept for next time.
+    const result = await model.generateContent(facts);
+    const list = JSON.parse(result.response.text()).clues || [];
+    const banned = giveaways(book);
+    const clues = list
+      .map((c) => String(c).trim())
+      .filter((c) => c && c.length <= 140 && !banned.some((w) => c.toLowerCase().includes(w)))
+      .slice(0, 4);
+    if (!clues.length) return null;
+    localStorage.setItem(savedKey(book), JSON.stringify(clues));
+    return clues;
+  } catch (err) {
+    console.warn('Could not write clues', err);
+    return null;
+  }
 }
