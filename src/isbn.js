@@ -3,6 +3,7 @@
 // search for a cover by name.
 
 import { findCovers } from './covers.js';
+import { googleBooksUrl } from './googleBooks.js';
 
 function isbn13Valid(d) {
   if (!/^97[89]\d{10}$/.test(d)) return false;
@@ -59,7 +60,7 @@ async function fromOpenLibrarySearch(isbn, signal) {
 }
 
 async function fromGoogleBooks(isbn, signal) {
-  const res = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`, { signal });
+  const res = await fetch(googleBooksUrl({ q: `isbn:${isbn}` }), { signal });
   if (!res.ok) throw new Error(`${res.status}`);
   const items = (await res.json()).items || [];
   const v = items[0]?.volumeInfo;

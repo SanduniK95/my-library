@@ -2,6 +2,7 @@
 // Only the title and author typed in the dialog are sent to these services.
 
 import { resizeImage } from './storage.js';
+import { googleBooksUrl } from './googleBooks.js';
 
 const MAX_RESULTS = 30;
 
@@ -58,8 +59,7 @@ async function fromOpenLibrary(title, author, signal) {
 async function fromGoogleBooks(title, author, signal) {
   let q = `intitle:${title}`;
   if (author) q += ` inauthor:${author}`;
-  const params = new URLSearchParams({ q, maxResults: '20', printType: 'books' });
-  const data = await getJson(`https://www.googleapis.com/books/v1/volumes?${params}`, signal);
+  const data = await getJson(googleBooksUrl({ q, maxResults: '20', printType: 'books' }), signal);
   return (data.items || [])
     .filter((it) => it.volumeInfo?.imageLinks?.thumbnail)
     .map((it) => {
