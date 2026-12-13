@@ -11,3 +11,8 @@ export const firebaseConfig = {
   messagingSenderId: '258372110031',
   appId: '1:258372110031:web:99dded67dbf929bbc599ba',
 };
+
+// App Check proves requests come from this app, so nobody else can use its Gemini allowance
+// (Firebase console → App Check → Apps → the web app → reCAPTCHA Enterprise → site key).
+// The site key is not secret either. Empty means App Check is off.
+export const appCheckSiteKey = '6LeOwUYuAAAAAG4PXVlzEBN3d6UHZNHZ_KZfntHd';

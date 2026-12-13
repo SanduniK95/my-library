@@ -4,7 +4,7 @@
 // once and kept on this device. Only the book's title, author and synopsis are sent.
 
 import { getApp, getApps, initializeApp } from 'firebase/app';
-import { firebaseConfig } from './firebaseConfig.js';
+import { appCheckSiteKey, firebaseConfig } from './firebaseConfig.js';
 import { googleBooksUrl } from './googleBooks.js';
 
 // Sentences that sell the book rather than tell its story.
@@ -113,9 +113,19 @@ Rules:
   If you don't know the book well enough, return an empty list rather than guess.`;
 
 let modelPromise = null;
+let appCheckStarted = false;
 function geminiModel() {
-  modelPromise ??= import('firebase/ai').then(({ getAI, getGenerativeModel, GoogleAIBackend, Schema }) => {
+  modelPromise ??= Promise.all([import('firebase/ai'), appCheckSiteKey ? import('firebase/app-check') : null]).then(([aiSdk, appCheck]) => {
+    const { getAI, getGenerativeModel, GoogleAIBackend, Schema } = aiSdk;
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+    // AI Logic only answers requests that App Check vouches for.
+    if (appCheck && !appCheckStarted) {
+      appCheckStarted = true;
+      appCheck.initializeAppCheck(app, {
+        provider: new appCheck.ReCaptchaEnterpriseProvider(appCheckSiteKey),
+        isTokenAutoRefreshEnabled: true,
+      });
+    }
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     return getGenerativeModel(ai, {
       model: MODEL,
@@ -188,6 +198,7 @@ async function writeClues(book, signal) {
     localStorage.setItem(savedKey(book), JSON.stringify(clues));
     return clues;
   } catch (err) {
+    modelPromise = null; // try setting up afresh next time
     console.warn('Could not write clues', err);
     return null;
   }
