@@ -4,6 +4,8 @@ import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
 import SortMenu from './SortMenu.jsx';
 import ImportDialog from './ImportDialog.jsx';
+import AccountMenu from './AccountMenu.jsx';
+import Settings from './Settings.jsx';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
@@ -32,7 +34,7 @@ export default function App() {
   const [dialog, setDialog] = useState(null); // { mode: 'add', prefill? } | { mode: 'edit', book }
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
-  const importRef = useRef(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const closedByBack = useRef(false);
 
   // Loading screen: once the version check is done, wait for the latest books, then open.
@@ -50,7 +52,7 @@ export default function App() {
   }, [ready]);
 
   // Phone back button: close the open dialog or scanner instead of leaving the app.
-  const modalOpen = !!dialog || scanning || importing;
+  const modalOpen = !!dialog || scanning || importing || settingsOpen;
   useEffect(() => {
     if (!modalOpen) return;
     history.pushState({ modal: true }, '');
@@ -60,6 +62,7 @@ export default function App() {
       setDialog(null);
       setScanning(false);
       setImporting(false);
+      setSettingsOpen(false);
     };
     window.addEventListener('popstate', onPop);
     return () => {
@@ -112,10 +115,11 @@ export default function App() {
     URL.revokeObjectURL(a.href);
   };
 
+  // Returns true once the library has been replaced.
   const importBackup = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
+    if (!file) return false;
     try {
       const data = JSON.parse(await file.text());
       const incoming = Array.isArray(data) ? data : data.books;
@@ -142,13 +146,27 @@ export default function App() {
         confirmLabel: 'Replace',
         danger: true,
       });
-      if (!ok) return;
+      if (!ok) return false;
       lib.replaceAll(clean);
+      return true;
     } catch (err) {
       tell({
         title: 'Couldn’t restore the backup',
         message: err instanceof SyntaxError ? 'That file isn’t a My Library backup.' : err.message,
       });
+      return false;
+    }
+  };
+
+  const signOut = async () => {
+    const ok = await ask({
+      title: 'Sign out?',
+      message: 'Your books stay safe online. This device forgets its copy until you sign in again.',
+      confirmLabel: 'Sign out',
+    });
+    if (ok) {
+      setSettingsOpen(false);
+      lib.signOut();
     }
   };
 
@@ -187,14 +205,6 @@ export default function App() {
               </p>
             )}
           </div>
-          {lib.available && lib.user === null && (
-            <button type="button" className="signin" onClick={lib.signIn}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
-              </svg>
-              Sign in to sync
-            </button>
-          )}
         </div>
         <label className="search">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -209,6 +219,14 @@ export default function App() {
             placeholder="Find a book, author or series…"
           />
         </label>
+        <AccountMenu
+          user={lib.user}
+          available={lib.available}
+          sync={lib.sync}
+          onSignIn={lib.signIn}
+          onSignOut={signOut}
+          onSettings={() => setSettingsOpen(true)}
+        />
       </header>
 
       <div className="toolbar">
@@ -283,30 +301,25 @@ export default function App() {
         </p>
       )}
 
-      <footer className="foot">
-        {lib.user ? (
-          <>
-            <span>Signed in as {lib.user.email || lib.user.displayName}.</span>
-            <button type="button" className="link" onClick={async () => {
-                const ok = await ask({
-                  title: 'Sign out?',
-                  message: 'Your books stay safe online. This device forgets its copy until you sign in again.',
-                  confirmLabel: 'Sign out',
-                });
-                if (ok) lib.signOut();
-              }}>
-              Sign out
-            </button>
-          </>
-        ) : (
-          <span>{lib.user === undefined ? 'Connecting…' : 'Saved in this browser.'}</span>
-        )}
-        <button type="button" className="link" onClick={exportBackup}>Download backup</button>
-        <button type="button" className="link" onClick={() => importRef.current?.click()}>Restore backup</button>
-        <button type="button" className="link" onClick={() => setImporting(true)}>Import from CSV</button>
-        <span className="version">{__APP_VERSION__}</span>
-        <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
-      </footer>
+      {settingsOpen && (
+        <Settings
+          user={lib.user}
+          available={lib.available}
+          sync={lib.sync}
+          bookCount={books.length}
+          onClose={() => setSettingsOpen(false)}
+          onSignIn={lib.signIn}
+          onSignOut={signOut}
+          onImportCsv={() => {
+            setSettingsOpen(false);
+            setImporting(true);
+          }}
+          onDownload={exportBackup}
+          onRestore={async (e) => {
+            if (await importBackup(e)) setSettingsOpen(false);
+          }}
+        />
+      )}
 
       <ConfirmHost />
 

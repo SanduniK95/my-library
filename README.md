@@ -11,7 +11,7 @@ A small home-library app in the style of a face-out bookcase: your books stand o
 - **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in, and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
 - Adding a book you already have shows a warning as you type, matching by ISBN or by title and author (accents, capitals and subtitles ignored). You can still **Add anyway**; if the match is on your wishlist, you can move it to the bookcase instead.
 - When a wishlist book arrives, open it and choose **Got it → move to bookcase**.
-- **Import from CSV** (bottom of the page) adds a list of books from a spreadsheet: a Title column and an Author column, or titles in the first column and authors in the second. You see the list first, choose Bookcase or Wishlist and Read or Not read, and books you already have (or that are listed twice) are skipped. Imported books start with drawn covers.
+- **Import from CSV** (in Settings: tap your avatar at the top right) adds a list of books from a spreadsheet: a Title column and an Author column, or titles in the first column and authors in the second. You see the list first, choose Bookcase or Wishlist and Read or Not read, and books you already have (or that are listed twice) are skipped. Imported books start with drawn covers.
 
 ## Run it
 
@@ -49,7 +49,7 @@ $env:BASE_PATH='/<repo-name>/'; npm run build
 Open the address in **Chrome** on your phone, then tap **Install app** (or ⋮ → *Add to Home screen* → *Install*). From then on, open it from its icon.
 
 - Updates: after you publish a new build, the app picks it up the next time it's opened with internet.
-- Your library lives on the phone. Use **Download backup** now and then and keep the file somewhere safe, such as Google Drive.
+- Your library lives on the phone. Use **Download backup** in Settings now and then and keep the file somewhere safe, such as Google Drive.
 
 ## Scanning from this computer's dev server
 
@@ -61,15 +61,15 @@ npm run dev:phone
 
 Open the **Network** address it prints (https://192.168…) on your phone. The first time, the browser warns that the certificate isn't trusted, because it's a home-made one for this computer: choose *Advanced → Continue* to go on. Without https, **Take or choose a photo** still works.
 
-Note: books are saved per browser, so books added on the phone are kept on the phone, not on this computer. Use Download / Restore backup to move them across.
+Note: books are saved per browser, so books added on the phone are kept on the phone, not on this computer. Use Download / Restore backup in Settings to move them across.
 
 ## Where your books are kept
 
-**Signed in (Sign in to sync):** books live in Firebase Firestore under your Google account, so every device you sign in on shows the same library. Each device also keeps an offline copy; changes made offline sync when you're back online. The first sign-in on a device moves the books saved there into your online library, skipping ones already there (matched by ISBN, or title and author). Signing out removes the device's copy; your books stay online.
+**Signed in (avatar menu → Sign in with Google):** books live in Firebase Firestore under your Google account, so every device you sign in on shows the same library. Each device also keeps an offline copy; changes made offline sync when you're back online. The first sign-in on a device moves the books saved there into your online library, skipping ones already there (matched by ISBN, or title and author). Signing out removes the device's copy; your books stay online.
 
 **Signed out:** books are saved in this browser's IndexedDB, on this device only.
 
-Either way, **Download backup** at the bottom of the page saves everything to a file, and **Restore backup** loads it back (replacing the current library).
+Either way, **Download backup** in Settings (avatar menu → Settings) saves everything to a file, and **Restore backup** loads it back (replacing the current library).
 
 ### Firebase setup
 
