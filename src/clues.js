@@ -1,6 +1,6 @@
 // Clues for "Blind date with a book": hints drawn from the story (a few words that sum it
 // up, where it is set, the main character's initial), its themes, length and age,
-// found online (Open Library, then Google Books) by the book's ISBN or title and author.
+// found online (Open Library and Google Books, using whichever synopsis says more) by the book's ISBN or title and author.
 // The synopsis itself is never shown, and words that would give the book away
 // (title, author, series) are never used.
 // Only the ISBN, title and author are sent to these services.
@@ -40,8 +40,7 @@ const english = (x) => (x.match(/\b(the|and|of|to|his|her|is|was|with|who|their)
 function storyText(description) {
   return sentences(description)
     .filter((x) => x.length >= 20 && !BLURB.test(x) && english(x))
-    .join(' ')
-    .slice(0, 1500);
+    .join(' ');
 }
 
 // Everyday words that make poor clues.
@@ -111,9 +110,9 @@ function keywordsOf(story, secrets) {
   return picked;
 }
 
-/** Turns a synopsis into clues that point at the story without quoting it. */
-function storyClues(description, book) {
-  const story = storyText(description);
+/** Turns the story part of a synopsis into clues that point at it without quoting it. */
+function storyClues(text, book) {
+  const story = (text || '').slice(0, 1500);
   if (!story) return {};
   const secrets = secretsFor(book);
   const names = namesIn(story, secrets);
@@ -131,7 +130,8 @@ async function fromGoogle(book, signal) {
   const q = book.isbn ? `isbn:${book.isbn}` : `intitle:${book.title}${book.author ? ` inauthor:${book.author}` : ''}`;
   const data = await getJson(googleBooksUrl({ q, maxResults: '5', langRestrict: 'en', printType: 'books' }), signal);
   const infos = (data.items || []).map((it) => it.volumeInfo || {});
-  const story = infos.map((v) => storyClues(v.description, book)).find((c) => c.words?.length) || {};
+  // The edition whose description tells the most story.
+  const story = infos.map((v) => storyText(v.description)).sort((a, b) => b.length - a.length)[0] || '';
   const category = infos.flatMap((v) => v.categories || []).find((c) => !/^fiction$/i.test(c)) || '';
   return {
     story,
@@ -169,13 +169,13 @@ async function fromOpenLibrary(book, signal) {
   }
   const doc = (await getJson(`https://openlibrary.org/search.json?${params}`, signal)).docs?.[0];
   if (!doc) return null;
-  let story = {};
+  let story = '';
   let subjects = doc.subject;
   if (doc.key) {
     try {
       const work = await getJson(`https://openlibrary.org${doc.key}.json`, signal);
       const d = work.description;
-      story = storyClues(typeof d === 'object' ? d?.value : d, book);
+      story = storyText(typeof d === 'object' ? d?.value : d);
       if (!subjects?.length) subjects = work.subjects;
     } catch {
       /* the details are a bonus */
@@ -198,7 +198,10 @@ export async function findClues(book, signal) {
   const o = ol.status === 'fulfilled' ? ol.value : null;
   if (!g && !o) return null;
   const clues = {
-    ...(o?.story?.words?.length ? o.story : g?.story || {}),
+    // Both sources may have a synopsis: use the one that tells more of the story once the
+    // sales talk is gone (Google's are publisher blurbs, Open Library's are written by readers).
+    ...storyClues((g?.story?.length || 0) > (o?.story?.length || 0) ? g.story : o?.story, book),
+    source: (g?.story?.length || 0) > (o?.story?.length || 0) ? 'google' : 'openlibrary',
     themes: (o?.themes?.length ? o.themes : g?.themes) || [],
     pages: o?.pages || g?.pages || null,
     year: o?.year || g?.year || null, // Open Library knows when it first came out
