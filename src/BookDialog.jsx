@@ -138,6 +138,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   return (
     <dialog ref={ref} className="dialog" onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <form onSubmit={submit} className="dialog-body">
+        <div className="dialog-scroll">
         <h2>{isEdit ? 'Edit book' : isLibrary ? 'Add a book' : 'Add to wishlist'}</h2>
 
         {lookup && (
@@ -153,6 +154,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
         <div className="dialog-grid">
           <div className="cover-edit">
             <Cover book={preview} className="cover-preview" />
+            <div className="cover-tools">
             <button type="button" className="find" onClick={runSearch} disabled={!title.trim() || search?.status === 'loading'}>
               {search?.status === 'loading' ? 'Searching…' : 'Find covers'}
             </button>
@@ -165,6 +167,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
               </button>
             )}
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
+            </div>
           </div>
 
           <div className="fields">
@@ -273,6 +276,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
           </div>
         )}
 
+        </div>
         <div className="dialog-actions">
           {isEdit && (
             <button

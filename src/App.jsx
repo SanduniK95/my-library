@@ -124,21 +124,26 @@ export default function App() {
           <p className="stats">
             {library.length} on the shelves · {readCount} read · {wishlist.length} wished for
           </p>
-          {lib.available && lib.user === null && (
-            <button type="button" className="signin" onClick={lib.signIn}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
-              </svg>
-              Sign in to sync
-            </button>
-          )}
-          {lib.user && (
-            <p className={`sync sync-${lib.sync}`} role="status">
-              <span className="sync-dot" aria-hidden="true" />
-              {lib.sync === 'synced' && 'Synced'}
-              {lib.sync === 'saving' && 'Saving…'}
-              {lib.sync === 'offline' && 'Offline · changes will sync later'}
-            </p>
+          {lib.available && (
+            <div className="account">
+              {lib.user === undefined && <p className="sync sync-connecting">Connecting…</p>}
+              {lib.user === null && (
+                <button type="button" className="signin" onClick={lib.signIn}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 12.5 3.5 3.5 0 0 0 6 19z" />
+                  </svg>
+                  Sign in to sync
+                </button>
+              )}
+              {lib.user && (
+                <p className={`sync sync-${lib.sync}`} role="status">
+                  <span className="sync-dot" aria-hidden="true" />
+                  {lib.sync === 'synced' && 'Synced'}
+                  {lib.sync === 'saving' && 'Saving…'}
+                  {lib.sync === 'offline' && 'Offline · changes will sync later'}
+                </p>
+              )}
+            </div>
           )}
         </div>
         <label className="search">
@@ -182,11 +187,13 @@ export default function App() {
           <label className="sort">
             <span className="sr-only">Sort by</span>
             <select value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="added">Recently added</option>
+              <option value="added">Newest first</option>
               <option value="title">Title A–Z</option>
               <option value="author">Author A–Z</option>
             </select>
           </label>
+        </div>
+        <div className="actions">
           <button type="button" className="add scan" onClick={() => setScanning(true)}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8" />

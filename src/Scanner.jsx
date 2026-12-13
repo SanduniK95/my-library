@@ -151,34 +151,36 @@ export default function Scanner({ onClose, onIsbn }) {
   return (
     <dialog ref={ref} className="dialog scanner" onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="dialog-body">
-        <h2>Scan a barcode</h2>
-        <p className="scan-hint">Point the camera at the barcode on the back of the book (the one starting 978 or 979).</p>
+        <div className="dialog-scroll">
+          <h2>Scan a barcode</h2>
+          <p className="scan-hint">Point the camera at the barcode on the back of the book (the one starting 978 or 979).</p>
 
-        <div className={`viewfinder ${camera}`}>
-          <video ref={videoRef} playsInline muted aria-label="Camera view" />
-          {camera === 'on' && <div className="scan-line" aria-hidden="true" />}
-          {camera === 'starting' && <p className="vf-note">Starting camera…</p>}
-          {camera === 'unavailable' && <p className="vf-note">{cameraMsg}</p>}
-        </div>
+          <div className={`viewfinder ${camera}`}>
+            <video ref={videoRef} playsInline muted aria-label="Camera view" />
+            {camera === 'on' && <div className="scan-line" aria-hidden="true" />}
+            {camera === 'starting' && <p className="vf-note">Starting camera…</p>}
+            {camera === 'unavailable' && <p className="vf-note">{cameraMsg}</p>}
+          </div>
 
-        <div className="scan-alt">
-          <button type="button" className="ghost" onClick={() => photoRef.current?.click()}>
-            Take or choose a photo
-          </button>
-          <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={fromPhoto} />
-          <form className="url-row" onSubmit={submitTyped}>
-            <label className="sr-only" htmlFor="isbn-typed">ISBN</label>
-            <input
-              id="isbn-typed"
-              inputMode="numeric"
-              placeholder="…or type the ISBN"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-            />
-            <button type="submit" className="ghost" disabled={!typed.trim()}>Look up</button>
-          </form>
+          <div className="scan-alt">
+            <button type="button" className="ghost" onClick={() => photoRef.current?.click()}>
+              Take or choose a photo
+            </button>
+            <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={fromPhoto} />
+            <form className="url-row" onSubmit={submitTyped}>
+              <label className="sr-only" htmlFor="isbn-typed">ISBN</label>
+              <input
+                id="isbn-typed"
+                inputMode="numeric"
+                placeholder="…or type the ISBN"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+              <button type="submit" className="ghost" disabled={!typed.trim()}>Look up</button>
+            </form>
+          </div>
+          {message && <p className="scan-msg" role="status">{message}</p>}
         </div>
-        {message && <p className="scan-msg" role="status">{message}</p>}
 
         <div className="dialog-actions">
           <span className="spacer" />
