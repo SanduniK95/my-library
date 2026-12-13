@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#115e59" />
+    <meta name="theme-color" content="#efe5cf" />
     <meta name="description" content="Your home bookcase and wishlist." />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -14,11 +14,11 @@
     <title>My Library</title>
     <style>
       /* Loading screen styles live here so it appears instantly, before the CSS file loads. */
-      html, body { margin: 0; background: #115e59; }
+      html, body { margin: 0; background: #efe5cf; }
       #splash {
         position: fixed; inset: 0; z-index: 1000;
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-        background: #115e59; color: #f3efe6; text-align: center;
+        background: #efe5cf; color: #2a2620; text-align: center;
         font-family: Inter, system-ui, sans-serif;
         transition: opacity 0.3s ease, visibility 0.3s;
       }
@@ -29,7 +29,7 @@
       .splash-icon .b3 { animation-delay: 0.36s; }
       @keyframes splash-bob { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-14px); } }
       .splash-title { margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 30px; font-weight: 700; }
-      .splash-status { margin: 0; min-height: 1.4em; font-size: 14px; color: #a7d8cf; }
+      .splash-status { margin: 0; min-height: 1.4em; font-size: 14px; color: #65573f; }
       @media (prefers-reduced-motion: reduce) { .splash-icon g { animation: none; } }
     </style>
   </head>
@@ -39,7 +39,7 @@
       <svg class="splash-icon" viewBox="96 120 320 290" aria-hidden="true">
         <rect x="96" y="356" width="320" height="22" fill="#9b6b42"/>
         <rect x="96" y="372" width="320" height="26" fill="#7a5232"/>
-        <g class="b1"><rect x="122" y="168" width="78" height="188" rx="4" fill="#e7dcc7"/><rect x="122" y="168" width="10" height="188" fill="#000" opacity="0.12"/></g>
+        <g class="b1"><rect x="122" y="168" width="78" height="188" rx="4" fill="#2f4a3a"/><rect x="122" y="168" width="10" height="188" fill="#000" opacity="0.12"/></g>
         <g class="b2"><rect x="214" y="138" width="86" height="218" rx="4" fill="#8c2f39"/><rect x="214" y="138" width="10" height="218" fill="#000" opacity="0.14"/><path d="M270 132h20v58l-10-9-10 9z" fill="#d4a95a"/></g>
         <g class="b3"><rect x="314" y="184" width="76" height="172" rx="4" fill="#f2b84b"/><rect x="314" y="184" width="10" height="172" fill="#000" opacity="0.12"/></g>
       </svg>
