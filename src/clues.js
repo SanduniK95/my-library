@@ -93,7 +93,8 @@ async function findDetails(book, signal) {
 
 // ---- Gemini ------------------------------------------------------------------------------
 
-export const MODEL = 'gemini-3.6-flash';
+// Flash-Lite: quick, and inside the free allowance (3.6 Flash had little or none of it).
+export const MODEL = 'gemini-3.5-flash-lite';
 
 const INSTRUCTIONS = `You write the clue tag for a "blind date with a book": a book wrapped in brown paper so
 the reader can't see what it is. Using the synopsis and facts you are given, write exactly 4 clues
@@ -187,7 +188,12 @@ async function writeClues(book, signal) {
   try {
     const model = await geminiModel();
     // Not cancelled when you move on to another parcel: the clues are kept for next time.
-    const result = await model.generateContent(facts);
+    // Gemini is sometimes briefly busy (429/503), so it gets a second try.
+    const result = await model.generateContent(facts).catch(async (err) => {
+      if (!/\b(429|503)\b|overloaded|unavailable/i.test(String(err?.message))) throw err;
+      await new Promise((r) => setTimeout(r, 2500));
+      return model.generateContent(facts);
+    });
     const list = JSON.parse(result.response.text()).clues || [];
     const banned = giveaways(book);
     const clues = list
