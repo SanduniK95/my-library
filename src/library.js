@@ -117,6 +117,9 @@ export function useLibrary() {
   const signedIn = !!user;
   const books = signedIn ? cloudBooks : localBooks;
   const loaded = user === undefined ? false : signedIn ? cloudState.loaded : localLoaded;
+  // Ready to show: the books are loaded, and when signed in and online, the
+  // latest copy has arrived from the server (not just the one saved on the device).
+  const ready = loaded && (!signedIn || cloudState.fromServer || !online);
 
   // Writes go to the offline copy at once and reach the server when online,
   // so we don't wait for them; we only report failures.
@@ -156,6 +159,7 @@ export function useLibrary() {
     user,
     books,
     loaded,
+    ready,
     sync,
     message,
     clearMessage: () => setMessage(null),

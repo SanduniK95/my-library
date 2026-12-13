@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
+import { updateCheckDone, updateFound } from './startup.js';
 
 // Keep the installed app up to date: check for a new version when the app is
 // opened or brought back to the front (Android often resumes it instead of
@@ -12,11 +13,29 @@ const reloadWhenIdle = () => {
   if (document.querySelector('dialog[open]')) setTimeout(reloadWhenIdle, 2000);
   else window.location.reload();
 };
+// Nothing to check without a connection or service worker support (or in dev mode).
+if (import.meta.env.DEV || !navigator.onLine || !('serviceWorker' in navigator)) updateCheckDone();
+
 registerSW({
   immediate: true,
   onNeedReload: reloadWhenIdle,
+  onRegisterError: updateCheckDone,
   onRegisteredSW(_url, registration) {
-    if (!registration) return;
+    if (!registration) return updateCheckDone();
+
+    // On opening, look for a new version while the loading screen is up. If an
+    // older version is running and a new one is found, the page reloads into it.
+    if (navigator.onLine) {
+      registration
+        .update()
+        .then(() => {
+          const incoming = registration.installing || registration.waiting;
+          if (incoming && navigator.serviceWorker.controller) updateFound();
+          else updateCheckDone();
+        })
+        .catch(updateCheckDone);
+    }
+
     const check = () => {
       if (document.visibilityState === 'visible' && navigator.onLine) registration.update().catch(() => {});
     };

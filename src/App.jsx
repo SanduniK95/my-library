@@ -3,6 +3,7 @@ import Book from './Book.jsx';
 import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
 import { useLibrary, newId } from './library.js';
+import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
 
 const normalize = (s) =>
   (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
@@ -18,6 +19,20 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const importRef = useRef(null);
   const closedByBack = useRef(false);
+
+  // Loading screen: once the version check is done, wait for the latest books, then open.
+  const { ready } = lib;
+  useEffect(() => {
+    let current = true;
+    updateChecked.then(() => {
+      if (!current) return;
+      if (ready) hideSplash();
+      else setSplashStatus('Getting your latest books…');
+    });
+    return () => {
+      current = false;
+    };
+  }, [ready]);
 
   // Phone back button: close the open dialog or scanner instead of leaving the app.
   const modalOpen = !!dialog || scanning;
