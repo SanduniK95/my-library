@@ -4,6 +4,7 @@ import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
 import SortMenu from './SortMenu.jsx';
 import ImportDialog from './ImportDialog.jsx';
+import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
 
@@ -133,10 +134,21 @@ export default function App() {
           list: b.list === 'wishlist' ? 'wishlist' : 'library',
           addedAt: Number(b.addedAt) || Date.now(),
         }));
-      if (!window.confirm(`Replace your current library with ${clean.length} books from this backup?`)) return;
+      if (!clean.length) throw new Error('There are no books in that file.');
+      const count = (n) => `${n} ${n === 1 ? 'book' : 'books'}`;
+      const ok = await ask({
+        title: 'Replace your library?',
+        message: `Your ${count(books.length)} will be replaced with the ${count(clean.length)} in this backup. This can’t be undone.`,
+        confirmLabel: 'Replace',
+        danger: true,
+      });
+      if (!ok) return;
       lib.replaceAll(clean);
     } catch (err) {
-      window.alert(`Could not import: ${err.message}`);
+      tell({
+        title: 'Couldn’t restore the backup',
+        message: err instanceof SyntaxError ? 'That file isn’t a My Library backup.' : err.message,
+      });
     }
   };
 
@@ -275,7 +287,14 @@ export default function App() {
         {lib.user ? (
           <>
             <span>Signed in as {lib.user.email || lib.user.displayName}.</span>
-            <button type="button" className="link" onClick={() => window.confirm('Sign out? Your books stay safe online; this device forgets its copy until you sign in again.') && lib.signOut()}>
+            <button type="button" className="link" onClick={async () => {
+                const ok = await ask({
+                  title: 'Sign out?',
+                  message: 'Your books stay safe online. This device forgets its copy until you sign in again.',
+                  confirmLabel: 'Sign out',
+                });
+                if (ok) lib.signOut();
+              }}>
               Sign out
             </button>
           </>
@@ -288,6 +307,8 @@ export default function App() {
         <span className="version">{__APP_VERSION__}</span>
         <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
       </footer>
+
+      <ConfirmHost />
 
       {importing && (
         <ImportDialog

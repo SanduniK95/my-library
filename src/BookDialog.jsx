@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ask } from './Confirm.jsx';
 import { Cover } from './Book.jsx';
 import { resizeImage } from './storage.js';
 import { findCovers, keepCopy } from './covers.js';
@@ -304,7 +305,15 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
             <button
               type="button"
               className="danger"
-              onClick={() => window.confirm(`Remove “${book.title}”?`) && onDelete(book)}
+              onClick={async () => {
+                const ok = await ask({
+                  title: 'Remove this book?',
+                  message: `“${book.title}” will be taken off your ${isLibrary ? 'bookcase' : 'wishlist'}. This can’t be undone.`,
+                  confirmLabel: 'Remove',
+                  danger: true,
+                });
+                if (ok) onDelete(book);
+              }}
             >
               Remove
             </button>
