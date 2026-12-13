@@ -786,9 +786,9 @@ button:disabled { opacity: 0.5; cursor: default; }
   .filter-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--wall); }
 }
 
-/* ---------- Pick my next read: draw a card (src/PickCard.jsx) ---------- */
-.dialog.pick {
-  width: min(440px, calc(100vw - 32px)); height: min(780px, calc(100dvh - 32px)); max-height: none;
+/* ---------- Pick my next read: blind date with a book (src/BlindDate.jsx) ---------- */
+.dialog.next-read {
+  width: min(440px, calc(100vw - 32px)); height: min(800px, calc(100dvh - 32px)); max-height: none;
   background: var(--wall) var(--wallpaper); color: var(--wall-text);
 }
 .pick-body {
@@ -801,63 +801,92 @@ button:disabled { opacity: 0.5; cursor: default; }
   display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--soft);
 }
 .pick-close:hover { background: var(--field-hover); }
-.dialog.pick h2 { margin: 6px 0 0; font-size: 24px; color: var(--wall-text); }
+.dialog.next-read h2 { margin: 6px 0 0; font-size: 24px; color: var(--wall-text); }
 .pick-sub { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 
-.pick-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.pick-top { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
-.pick-hint { margin: 0; font-size: 15px; font-weight: 500; color: var(--muted); text-align: center; }
-
-/* The deck: gathered in a pile, then fanned out. */
-.pick-fan { position: relative; flex: none; height: 168px; }
-.pick-card {
-  position: absolute; left: 50%; bottom: 8px; width: 86px; height: 129px; margin-left: -43px;
-  padding: 5px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--green);
-  box-shadow: 0 10px 20px -8px rgba(0, 0, 0, 0.55);
-  transform-origin: 50% 130%;
-  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s;
-}
-.pick-fan.fanned .pick-card { transform: translateX(calc(var(--i) * 46px)) rotate(calc(var(--i) * 11deg)); }
-.pick-fan.fanned:not(.done) .pick-card:hover,
-.pick-fan.fanned:not(.done) .pick-card:focus-visible {
-  transform: translateX(calc(var(--i) * 46px)) rotate(calc(var(--i) * 11deg)) translateY(-16px);
-}
-.pick-card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.pick-card:disabled { opacity: 0.5; cursor: default; }
-.pick-card.taken { opacity: 0; }
-.pick-back {
-  display: flex; width: 100%; height: 100%; box-sizing: border-box; align-items: center; justify-content: center;
-  border: 1.5px solid var(--gold); border-radius: 6px; color: var(--gold);
-  background:
-    radial-gradient(circle at 50% 50%, rgba(212, 169, 90, 0.22) 0 20%, transparent 21%),
-    repeating-linear-gradient(45deg, rgba(212, 169, 90, 0.12) 0 2px, transparent 2px 10px),
-    repeating-linear-gradient(-45deg, rgba(212, 169, 90, 0.12) 0 2px, transparent 2px 10px);
+.blind-stage {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center;
+  padding: 18px 4px 8px; margin: 0 -4px;
 }
 
-/* The card you drew: rises out of the fan, then flips over. */
-.pick-big {
-  position: relative; width: 180px; height: 290px; perspective: 1200px;
-  animation: pick-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* The parcel: the book under brown paper and twine. Unwrapping tears the paper away. */
+.blind-parcel {
+  --pw: min(186px, 26dvh); position: relative; flex: none; width: var(--pw); height: calc(var(--pw) * 1.5);
+  transform: rotate(-3deg); animation: blind-arrive 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-@keyframes pick-rise {
-  from { transform: translate(calc(var(--from, 0) * 46px), 230px) rotate(calc(var(--from, 0) * 11deg)) scale(0.48); }
-  to { transform: none; }
-}
-.pick-flip {
-  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
-  animation: pick-flip 0.65s 0.45s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-@keyframes pick-flip { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
-.pick-face {
-  position: absolute; inset: 0; box-sizing: border-box; border-radius: 14px;
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
-}
-.pick-face-back { padding: 8px; background: var(--green); box-shadow: 0 20px 36px -16px rgba(0, 0, 0, 0.6); }
-.pick-face-back .pick-back svg { width: 44px; height: 44px; }
-.pick-face-front {
-  transform: rotateY(180deg); padding: 10px; background: #fffaf0;
+@keyframes blind-arrive { from { opacity: 0; transform: translateY(-40px) rotate(-10deg) scale(0.9); } }
+.blind-stage.open .blind-parcel { transform: none; transition: transform 0.5s 0.3s; }
+.blind-book { position: absolute; inset: 0; border-radius: 4px; overflow: hidden; }
+.blind-stage.open .blind-book {
   box-shadow: 0 0 0 1px var(--line), 0 0 40px 6px rgba(240, 207, 138, 0.75), 0 24px 40px -16px rgba(60, 40, 15, 0.6);
+  transition: box-shadow 0.4s 0.4s;
 }
+.blind-paper {
+  position: absolute; top: -3px; bottom: -3px; width: calc(50% + 10px);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
+    linear-gradient(200deg, transparent 0 55%, rgba(0, 0, 0, 0.06) 55% 56%, transparent 56%),
+    #b98b5a;
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.5s 0.25s;
+}
+/* A torn edge down the middle, where the two halves meet. */
+.blind-paper.left {
+  left: -3px; border-radius: 4px 0 0 4px;
+  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.10);
+  clip-path: polygon(0 0, 100% 0, 92% 8%, 100% 16%, 90% 25%, 100% 34%, 93% 43%, 100% 52%, 91% 61%, 100% 70%, 92% 79%, 100% 88%, 93% 95%, 100% 100%, 0 100%);
+}
+.blind-paper.right {
+  right: -3px; border-radius: 0 4px 4px 0;
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 7% 100%, 0 95%, 8% 88%, 0 79%, 10% 70%, 0 61%, 9% 52%, 0 43%, 7% 34%, 0 25%, 10% 16%, 0 8%);
+}
+.blind-parcel { filter: drop-shadow(0 22px 22px rgba(60, 40, 15, 0.35)); }
+.blind-stage.open .blind-paper.left { transform: translate(-70%, 30px) rotate(-28deg); opacity: 0; }
+.blind-stage.open .blind-paper.right { transform: translate(70%, 40px) rotate(24deg); opacity: 0; }
+.blind-twine { position: absolute; transition: opacity 0.2s; }
+.blind-twine.v { top: -3px; bottom: -3px; left: 62%; width: 4px; background: repeating-linear-gradient(180deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
+.blind-twine.h { left: -3px; right: -3px; top: 36%; height: 4px; background: repeating-linear-gradient(90deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
+.blind-bow { position: absolute; left: calc(62% - 30px); top: calc(36% - 20px); transition: opacity 0.2s, transform 0.3s; }
+.blind-readme {
+  position: absolute; left: 12px; top: 9%; margin: 0; transform: rotate(-6deg); transition: opacity 0.2s;
+  font: 700 26px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
+}
+.blind-stage.open .blind-twine,
+.blind-stage.open .blind-readme { opacity: 0; }
+.blind-stage.open .blind-bow { opacity: 0; transform: translateY(-30px) rotate(20deg); }
+.blind-parcel .pick-sparkle { animation-delay: 0.7s; }
+
+/* The tag of clues, tied on with a bit of twine. */
+.blind-tag {
+  position: relative; flex: none; width: min(320px, 100%); box-sizing: border-box; margin-top: -22px; margin-left: 24px;
+  padding: 24px 18px 16px; background: #fbf5e6; transform: rotate(2.5deg);
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
+  filter: drop-shadow(0 10px 14px rgba(60, 40, 15, 0.35));
+  font: 500 19px/1.25 Caveat, 'Segoe Print', cursive; color: #2a2620;
+  animation: blind-tag-in 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes blind-tag-in { from { opacity: 0; transform: translateY(-12px) rotate(8deg); } }
+.blind-tag::before {
+  content: ''; position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: #e7dcc2; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.blind-tag-head { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
+.blind-story { margin: 0 0 8px; }
+.blind-redact {
+  border-radius: 2px; background: #2a2620; color: transparent; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  user-select: none;
+}
+.blind-lines { margin: 0; padding: 0; list-style: none; }
+.blind-lines li { position: relative; padding-left: 16px; }
+.blind-lines li::before { content: '~'; position: absolute; left: 0; }
+.blind-writing { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 6px; }
+.blind-writing i {
+  display: block; height: 8px; border-radius: 4px; background: rgba(120, 100, 70, 0.18);
+  animation: blind-pulse 1.2s ease-in-out infinite alternate;
+}
+.blind-writing i:nth-of-type(2) { width: 85%; animation-delay: 0.2s; }
+.blind-writing i:nth-of-type(3) { width: 60%; animation-delay: 0.4s; }
+@keyframes blind-pulse { to { opacity: 0.35; } }
+
 .pick-cover { width: 100%; height: 100%; }
 .pick-cover.drawn { padding: 30px 14px 16px 20px; }
 .pick-cover .cover-title { font-size: 20px; }
@@ -868,7 +897,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .pick-sparkle.s3 { left: -22px; bottom: 30px; width: 12px; height: 12px; }
 @keyframes pick-twinkle { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
 
-.pick-result { min-height: 88px; text-align: center; }
+.pick-result { margin-top: 22px; text-align: center; }
+.blind-result > * { animation: pick-fade 0.35s 0.55s both; }
 .pick-label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .pick-title { margin: 4px 0 0; font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .pick-author { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
@@ -876,19 +906,20 @@ button:disabled { opacity: 0.5; cursor: default; }
 .pick-actions button { flex: 1; height: 52px; border-radius: 999px; font-size: 15px; font-weight: 600; }
 .pick-actions .ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--soft); }
 .pick-actions .ghost:hover { background: var(--field-hover); }
+.pick-actions .ghost:disabled { opacity: 0.5; }
 .pick-open { border: 0; background: var(--gold); color: #3b2508; }
 .pick-open:hover { background: var(--gold-light); }
-
-@media (prefers-reduced-motion: reduce) {
-  .pick-card { transition: none; }
-  .pick-big { animation: pick-fade 0.2s both; }
-  .pick-flip { animation: none; transform: rotateY(180deg); }
-  .pick-sparkle { animation: none; opacity: 1; }
-}
 @keyframes pick-fade { from { opacity: 0; } to { opacity: 1; } }
 
+@media (prefers-reduced-motion: reduce) {
+  .blind-parcel, .blind-tag, .blind-result > *, .blind-writing i { animation: none; }
+  .blind-paper, .blind-bow, .blind-twine, .blind-readme, .blind-stage.open .blind-parcel { transition: opacity 0.2s; }
+  .blind-stage.open .blind-paper.left, .blind-stage.open .blind-paper.right { transform: none; }
+  .pick-sparkle { animation: none; opacity: 1; }
+}
+
 @media (max-width: 640px) {
-  .dialog.pick { width: 100%; height: 100dvh; max-height: 100dvh; }
+  .dialog.next-read { width: 100%; height: 100dvh; max-height: 100dvh; }
   .pick-body {
     padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
       calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
@@ -925,9 +956,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   /* Room at the end of the shelves so the floating button never hides the last books. */
   .legend { padding-bottom: 64px; }
 }
-/* Centre the emblem on every card back, whatever layout the button gives its content. */
-.pick-back { position: relative; }
-.pick-back svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
-/* The title shows once the card has turned over, not before. */
-.pick-result > * { animation: pick-fade 0.35s 1.05s both; }
-@media (prefers-reduced-motion: reduce) { .pick-result > * { animation: none; } }
+/* Once unwrapped, the book and its title sit in the middle of the space. */
+.blind-stage.open > :first-child { margin-top: auto; }
+.blind-stage.open > :last-child { margin-bottom: auto; }
+.blind-redact { margin: 0 2px; }

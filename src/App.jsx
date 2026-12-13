@@ -8,7 +8,7 @@ import AccountMenu from './AccountMenu.jsx';
 import Settings from './Settings.jsx';
 import FilterSheet from './FilterSheet.jsx';
 import SearchAnswer from './SearchAnswer.jsx';
-import PickCard from './PickCard.jsx';
+import BlindDate from './BlindDate.jsx';
 import useSlimBar from './useSlimBar.js';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
@@ -466,7 +466,7 @@ export default function App() {
       )}
 
       {picking && (
-        <PickCard
+        <BlindDate
           books={unread}
           onClose={() => setPicking(false)}
           onOpen={(book) => {
