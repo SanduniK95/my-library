@@ -7,6 +7,17 @@ import ImportDialog from './ImportDialog.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
 
+// Series order: each series A–Z, in its own reading order (1, 2, 2.5, 3…); books without a series last, by title.
+const seriesNo = (b) => {
+  const n = parseFloat(String(b.seriesNumber || '').replace(',', '.'));
+  return Number.isFinite(n) ? n : Infinity;
+};
+const bySeries = (a, b) =>
+  (!a.series - !b.series) ||
+  normalize(a.series).localeCompare(normalize(b.series)) ||
+  seriesNo(a) - seriesNo(b) ||
+  normalize(a.title).localeCompare(normalize(b.title));
+
 const normalize = (s) =>
   (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -64,11 +75,12 @@ export default function App() {
   const visible = useMemo(() => {
     const q = normalize(query);
     let list = books.filter((b) => b.list === tab);
-    if (q) list = list.filter((b) => normalize(b.title).includes(q) || normalize(b.author).includes(q));
+    if (q) list = list.filter((b) => normalize(b.title).includes(q) || normalize(b.author).includes(q) || normalize(b.series).includes(q));
     if (tab === 'library' && filter !== 'all') list = list.filter((b) => (filter === 'read' ? b.read : !b.read));
     const byText = (key) => (a, b) => normalize(a[key]).localeCompare(normalize(b[key]));
     if (sort === 'title') list = [...list].sort(byText('title'));
     else if (sort === 'author') list = [...list].sort((a, b) => byText('author')(a, b) || byText('title')(a, b));
+    else if (sort === 'series') list = [...list].sort(bySeries);
     else list = [...list].sort((a, b) => b.addedAt - a.addedAt);
     return list;
   }, [books, tab, query, filter, sort]);
@@ -113,6 +125,8 @@ export default function App() {
           id: typeof b.id === 'string' ? b.id : newId(),
           title: b.title.trim(),
           author: typeof b.author === 'string' ? b.author.trim() : '',
+          series: typeof b.series === 'string' ? b.series.trim().slice(0, 200) : '',
+          seriesNumber: typeof b.seriesNumber === 'string' ? b.seriesNumber.trim().slice(0, 10) : '',
           cover: typeof b.cover === 'string' ? b.cover : '',
           isbn: typeof b.isbn === 'string' ? b.isbn : '',
           read: !!b.read,
@@ -175,12 +189,12 @@ export default function App() {
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <span className="sr-only">Search by title or author</span>
+          <span className="sr-only">Search by title, author or series</span>
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find a book or an author…"
+            placeholder="Find a book, author or series…"
           />
         </label>
       </header>

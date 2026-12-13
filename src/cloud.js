@@ -23,16 +23,27 @@ import {
   writeBatch,
   getDocs,
   serverTimestamp,
+  deleteField,
   terminate,
   clearIndexedDbPersistence,
 } from 'firebase/firestore';
 
-const FIELDS = ['title', 'author', 'cover', 'isbn', 'read', 'list', 'addedAt'];
+const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt'];
+// Left out of a book when empty, so books without a series look as they always did.
+const OPTIONAL = ['series', 'seriesNumber'];
 const BATCH_SIZE = 100; // covers make documents ~30 KB; keep each request well under Firestore's limit
 
 const clean = (book) => {
   const out = {};
   for (const f of FIELDS) if (book[f] !== undefined) out[f] = book[f];
+  for (const f of OPTIONAL) if (out[f] === '') delete out[f];
+  return out;
+};
+
+// For a change to a book: an emptied series is removed from it.
+const cleanPatch = (patch) => {
+  const out = clean(patch);
+  for (const f of OPTIONAL) if (patch[f] === '') out[f] = deleteField();
   return out;
 };
 
@@ -104,7 +115,7 @@ export function createCloud(config) {
     },
 
     put: (uid, book) => setDoc(bookRef(uid, book.id), { ...clean(book), updatedAt: serverTimestamp() }),
-    patch: (uid, id, patch) => updateDoc(bookRef(uid, id), { ...clean(patch), updatedAt: serverTimestamp() }),
+    patch: (uid, id, patch) => updateDoc(bookRef(uid, id), { ...cleanPatch(patch), updatedAt: serverTimestamp() }),
     remove: (uid, id) => deleteDoc(bookRef(uid, id)),
 
     putMany: (uid, list) =>

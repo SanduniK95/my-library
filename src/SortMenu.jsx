@@ -7,6 +7,7 @@ const OPTIONS = [
   ['added', 'Newest first'],
   ['title', 'Title A–Z'],
   ['author', 'Author A–Z'],
+  ['series', 'Series'],
 ];
 
 export default function SortMenu({ value, onChange }) {

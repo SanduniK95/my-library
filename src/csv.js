@@ -4,6 +4,8 @@
 
 const TITLE_HEADS = ['title', 'book', 'book title', 'book name', 'name', 'titel', 'titre', 'titulo'];
 const AUTHOR_HEADS = ['author', 'authors', 'author name', 'writer', 'by', 'auteur', 'autor'];
+const SERIES_HEADS = ['series', 'series name', 'serie', 'reihe'];
+const NUMBER_HEADS = ['series number', 'number in series', 'series no', 'book number', 'number', 'no', 'volume', 'vol'];
 const MAX_LEN = 500; // the online library doesn't take longer titles
 
 // Split CSV text into rows of cells. Handles quoted cells with commas, quotes ("")
@@ -61,7 +63,7 @@ const tidy = (s) =>
 const heading = (s) => tidy(s).toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
- * Returns { books: [{ title, author, row }], blank, hasHeader, columns }.
+ * Returns { books: [{ title, author, series, seriesNumber, row }], blank, hasHeader, columns }.
  * row is the line number in the file (1-based), for pointing at problems.
  * blank counts rows that had no title and were left out.
  */
@@ -75,6 +77,8 @@ export function readBooksCsv(text) {
   const heads = rows[0].cells.map(heading);
   let titleCol = heads.findIndex((h) => TITLE_HEADS.includes(h));
   let authorCol = heads.findIndex((h) => AUTHOR_HEADS.includes(h));
+  const seriesCol = heads.findIndex((h) => SERIES_HEADS.includes(h));
+  const numberCol = seriesCol >= 0 ? heads.findIndex((h) => NUMBER_HEADS.includes(h)) : -1;
   const hasHeader = titleCol >= 0 || authorCol >= 0;
   if (titleCol < 0) titleCol = authorCol === 0 ? 1 : 0;
   if (authorCol < 0) authorCol = titleCol === 1 ? 0 : 1;
@@ -85,7 +89,11 @@ export function readBooksCsv(text) {
     const title = tidy(cells[titleCol]);
     const author = tidy(cells[authorCol]);
     if (!title) blank++;
-    else books.push({ title, author, row: line });
+    else {
+      const series = seriesCol >= 0 && hasHeader ? tidy(cells[seriesCol]).slice(0, 200) : '';
+      const seriesNumber = series && numberCol >= 0 ? tidy(cells[numberCol]).replace(/^#/, '').slice(0, 10) : '';
+      books.push({ title, author, series, seriesNumber, row: line });
+    }
   });
 
   return {

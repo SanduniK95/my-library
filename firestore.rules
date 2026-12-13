@@ -15,9 +15,11 @@ service cloud.firestore {
     }
 
     function validBook(b) {
-      return b.keys().hasOnly(['title', 'author', 'cover', 'isbn', 'read', 'list', 'addedAt', 'updatedAt'])
+      return b.keys().hasOnly(['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt', 'updatedAt'])
         && b.title is string && b.title.size() > 0 && b.title.size() <= 500
         && (!('author' in b) || (b.author is string && b.author.size() <= 500))
+        && (!('series' in b) || (b.series is string && b.series.size() <= 200))
+        && (!('seriesNumber' in b) || (b.seriesNumber is string && b.seriesNumber.size() <= 10))
         && (!('cover' in b) || (b.cover is string && b.cover.size() <= 900000))
         && (!('isbn' in b) || (b.isbn is string && b.isbn.size() <= 20))
         && (!('read' in b) || b.read is bool)

@@ -252,6 +252,12 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   background: #fff; color: #1f2a28; font-size: 15px; font-weight: 400;
 }
 .fields input:focus { outline: 2px solid #0f766e; outline-offset: 0; border-color: #0f766e; }
+.series-row { display: flex; gap: 10px; }
+.series-name { flex: 1; min-width: 0; }
+.series-number { flex: 0 0 84px; min-width: 0; }
+.series-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+.series-number input:disabled { background: #f3efe6; }
+.optional { font-style: normal; font-weight: 400; color: #7b8683; }
 .url-row { display: flex; gap: 8px; }
 .url-row input { flex: 1; min-width: 0; }
 .error { margin: 0; color: #9f1239; font-size: 13px; }

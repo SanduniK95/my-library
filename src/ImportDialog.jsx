@@ -68,7 +68,7 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
     e.preventDefault();
     if (!plan?.add.length) return;
     onImport(
-      plan.add.map(({ title, author }) => ({ title, author })),
+      plan.add.map(({ title, author, series, seriesNumber }) => ({ title, author, series, seriesNumber })),
       { list, read: list === 'library' && read }
     );
   };
@@ -146,6 +146,7 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
                       <li key={b.row}>
                         <span className="import-title">{b.title}</span>
                         {b.author ? <span className="import-author">{b.author}</span> : <span className="import-author none">No author</span>}
+                        {b.series && <span className="import-author">{b.series}{b.seriesNumber ? ` #${b.seriesNumber}` : ''}</span>}
                       </li>
                     ))}
                   </ol>

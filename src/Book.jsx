@@ -48,7 +48,9 @@ export function Cover({ book, className = '' }) {
 
 export default function Book({ book, onOpen, onToggleRead, showBookmark }) {
   const { ratio } = coverLook(book);
-  const label = `${book.title}${book.author ? ` by ${book.author}` : ''}`;
+  const label =
+    `${book.title}${book.author ? ` by ${book.author}` : ''}` +
+    (book.series ? `, ${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}` : '');
   return (
     <div className="book" style={{ '--r': ratio }}>
       <button type="button" className="book-face" onClick={() => onOpen(book)} aria-label={`Open ${label}`}>

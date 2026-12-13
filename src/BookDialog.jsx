@@ -11,6 +11,8 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const titleRef = useRef(null);
   const [title, setTitle] = useState(book?.title ?? '');
   const [author, setAuthor] = useState(book?.author ?? '');
+  const [series, setSeries] = useState(book?.series ?? '');
+  const [seriesNumber, setSeriesNumber] = useState(book?.seriesNumber ?? '');
   const [cover, setCover] = useState(book?.cover ?? '');
   const [read, setRead] = useState(book?.read ?? false);
   const [urlDraft, setUrlDraft] = useState('');
@@ -126,6 +128,8 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
       ...(book ?? {}),
       title: title.trim(),
       author: author.trim(),
+      series: series.trim(),
+      seriesNumber: series.trim() ? seriesNumber.trim() : '',
       cover,
       isbn,
       read: isLibrary ? read : false,
@@ -179,6 +183,24 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
               <span>Author</span>
               <input value={author} onChange={(e) => { typedRef.current = true; setAuthor(e.target.value); }} />
             </label>
+            <div className="series-row">
+              <label className="series-name">
+                <span>Series <em className="optional">(optional)</em></span>
+                <input value={series} onChange={(e) => setSeries(e.target.value)} maxLength={200} autoComplete="off" />
+              </label>
+              <label className="series-number">
+                <span>Book no.</span>
+                <input
+                  value={seriesNumber}
+                  onChange={(e) => setSeriesNumber(e.target.value)}
+                  inputMode="decimal"
+                  maxLength={10}
+                  placeholder="#"
+                  disabled={!series.trim()}
+                  aria-label="Number in the series"
+                />
+              </label>
+            </div>
             <label>
               <span>…or cover image link</span>
               <div className="url-row">

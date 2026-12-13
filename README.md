@@ -3,8 +3,9 @@
 A small home-library app in the style of a face-out bookcase: your books stand on wooden shelves against a teal wall.
 
 - **Bookcase** and **Wishlist** tabs
-- Search by title or author (accents are ignored, so "garcia" finds "García")
-- Filter by **All / Read / Not read**, and sort by recently added, title or author
+- Search by title, author or series (accents are ignored, so "garcia" finds "García")
+- **Series**: give a book a series name and its number in the series. Sort by **Series** to see each series in reading order. A CSV import can bring them in from a "Series" column (and a "Series number" column).
+- Filter by **All / Read / Not read**, and sort by newest first, title, author or series
 - A gold bookmark marks a book as read. Click the bookmark spot on a book to switch it, or open the book.
 - Covers: press **Find covers** to search Open Library and Google Books by title and author, then pick the edition that looks like your copy. The app keeps a small copy of the picture when the site allows it, and quietly remembers that edition's ISBN. You can also upload a photo or paste an image link. Books without a cover get a drawn one.
 - **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in, and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
