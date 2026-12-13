@@ -40,7 +40,7 @@ const SYNC_TEXT = {
   offline: 'Offline · changes will sync later',
 };
 
-export default function AccountMenu({ user, available, sync, onSignIn, onSignOut, onSettings }) {
+export default function AccountMenu({ user, available, sync, onSignIn, onSignOut, onSettings, avatarSize = 38 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
@@ -106,7 +106,7 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
           }
         }}
       >
-        <Avatar user={user} />
+        <Avatar user={user} size={avatarSize} />
       </button>
 
       {open && (

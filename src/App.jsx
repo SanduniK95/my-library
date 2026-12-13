@@ -6,6 +6,7 @@ import SortMenu from './SortMenu.jsx';
 import ImportDialog from './ImportDialog.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import Settings from './Settings.jsx';
+import useSlimBar from './useSlimBar.js';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
@@ -36,6 +37,16 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const closedByBack = useRef(false);
+  const headerRef = useRef(null);
+  const searchRef = useRef(null);
+  const [slimBar, hideSlimBar] = useSlimBar(headerRef);
+
+  // The slim bar's search box takes you back up to the real one, so results show from the top.
+  const jumpToSearch = () => {
+    searchRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    hideSlimBar();
+  };
 
   // Loading screen: once the version check is done, wait for the latest books, then open.
   const { ready } = lib;
@@ -181,7 +192,41 @@ export default function App() {
           <button type="button" className="banner-close" aria-label="Dismiss message" onClick={lib.clearMessage}>×</button>
         </div>
       )}
-      <header className="top">
+      {/* Slim bar: slides down when you scroll back up (always there on wide screens). */}
+      <div className={`slimbar ${slimBar ? 'show' : ''}`} inert={!slimBar} aria-hidden={!slimBar}>
+        <div className="slimbar-inner">
+          <p className="slim-title">My Library</p>
+          <button type="button" className="slim-search" onClick={jumpToSearch}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20l-3.5-3.5" />
+            </svg>
+            <span className={query ? 'slim-query' : ''}>{query || 'Find a book, author or series…'}</span>
+          </button>
+          <div className="slim-actions">
+            <button type="button" className="add scan" onClick={() => setScanning(true)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8" />
+            </svg>
+              Scan
+            </button>
+            <button type="button" className="add add-main" onClick={() => setDialog({ mode: 'add' })}>
+              + Add {isLibrary ? 'book' : 'to wishlist'}
+            </button>
+          </div>
+          <AccountMenu
+            user={lib.user}
+            available={lib.available}
+            sync={lib.sync}
+            onSignIn={lib.signIn}
+            onSignOut={signOut}
+            onSettings={() => setSettingsOpen(true)}
+            avatarSize={34}
+          />
+        </div>
+      </div>
+
+      <header className="top" ref={headerRef}>
         <div className="heading">
           <h1>My Library</h1>
           {/* Read counts and, when signed in, the sync status in a pill on the same line. */}
@@ -213,6 +258,7 @@ export default function App() {
           </svg>
           <span className="sr-only">Search by title, author or series</span>
           <input
+            ref={searchRef}
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}

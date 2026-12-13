@@ -646,3 +646,45 @@ button:disabled { opacity: 0.5; cursor: default; }
 .settings-signin:hover { background: var(--gold-light); }
 .settings-divider { height: 1px; margin-left: 68px; background: #f0ebe0; }
 .settings-version { margin: 26px 0 4px; text-align: center; font-size: 13px; color: #8a7c63; }
+
+/* ---------- Slim bar (shown when scrolled past the header) ---------- */
+.slimbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 15;
+  background: var(--wall) var(--wallpaper);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 10px 24px -18px rgba(60, 40, 15, 0.6);
+  transform: translateY(-100%); visibility: hidden;
+  transition: transform 0.22s ease, visibility 0s linear 0.22s;
+}
+.slimbar.show { transform: none; visibility: visible; transition: transform 0.22s ease; }
+@media (prefers-reduced-motion: reduce) { .slimbar, .slimbar.show { transition: none; } }
+.slimbar-inner {
+  max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 14px;
+  padding: calc(8px + env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) 8px max(28px, env(safe-area-inset-left));
+}
+.slim-title { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.slim-search {
+  flex: 0 1 420px; min-width: 0; margin-left: auto;
+  display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 18px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--search-bg);
+  color: #8a7c63; font-size: 15px; text-align: left;
+}
+.slim-search span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slim-search .slim-query { color: var(--wall-text); }
+.slim-search svg { flex: none; color: var(--muted); }
+.slim-search:hover { border-color: var(--line-strong); }
+.slim-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.slim-actions .add { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; white-space: nowrap; }
+.slimbar .avatar-button { width: 44px; height: 44px; }
+
+/* Phones: just the search box and your avatar; Scan and Add stay in the bottom bar. */
+@media (max-width: 640px) {
+  .slimbar-inner { gap: 10px; padding: calc(8px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+  .slim-title, .slim-actions { display: none; }
+  .slim-search { flex: 1; margin-left: 0; font-size: 15px; }
+}
+/* Tablets: no title, so the search box has room. */
+@media (min-width: 641px) and (max-width: 1023px) {
+  .slim-title { display: none; }
+  .slim-search { flex: 1; margin-left: 0; }
+}
