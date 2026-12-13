@@ -1,0 +1,274 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Book from './Book.jsx';
+import BookDialog from './BookDialog.jsx';
+import Scanner from './Scanner.jsx';
+import { loadBooks, saveBooks } from './storage.js';
+
+const normalize = (s) =>
+  (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+
+const newId = () =>
+  (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+export default function App() {
+  const [books, setBooks] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [tab, setTab] = useState('library'); // 'library' | 'wishlist'
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all'); // 'all' | 'read' | 'unread'
+  const [sort, setSort] = useState('added'); // 'added' | 'title' | 'author'
+  const [dialog, setDialog] = useState(null); // { mode: 'add', prefill? } | { mode: 'edit', book }
+  const [scanning, setScanning] = useState(false);
+  const importRef = useRef(null);
+  const closedByBack = useRef(false);
+
+  // Phone back button: close the open dialog or scanner instead of leaving the app.
+  const modalOpen = !!dialog || scanning;
+  useEffect(() => {
+    if (!modalOpen) return;
+    history.pushState({ modal: true }, '');
+    const onPop = () => {
+      if (history.state?.modal) return; // still on a dialog entry
+      closedByBack.current = true;
+      setDialog(null);
+      setScanning(false);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (!closedByBack.current && history.state?.modal) history.back();
+      closedByBack.current = false;
+    };
+  }, [modalOpen]);
+
+  useEffect(() => {
+    loadBooks()
+      .then(setBooks)
+      .catch(() => setBooks([]))
+      .finally(() => setLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (loaded) saveBooks(books).catch((e) => console.error('Could not save library', e));
+  }, [books, loaded]);
+
+  const library = books.filter((b) => b.list === 'library');
+  const wishlist = books.filter((b) => b.list === 'wishlist');
+  const readCount = library.filter((b) => b.read).length;
+
+  const visible = useMemo(() => {
+    const q = normalize(query);
+    let list = books.filter((b) => b.list === tab);
+    if (q) list = list.filter((b) => normalize(b.title).includes(q) || normalize(b.author).includes(q));
+    if (tab === 'library' && filter !== 'all') list = list.filter((b) => (filter === 'read' ? b.read : !b.read));
+    const byText = (key) => (a, b) => normalize(a[key]).localeCompare(normalize(b[key]));
+    if (sort === 'title') list = [...list].sort(byText('title'));
+    else if (sort === 'author') list = [...list].sort((a, b) => byText('author')(a, b) || byText('title')(a, b));
+    else list = [...list].sort((a, b) => b.addedAt - a.addedAt);
+    return list;
+  }, [books, tab, query, filter, sort]);
+
+  const upsert = (data) => {
+    setBooks((prev) => {
+      if (data.id && prev.some((b) => b.id === data.id)) {
+        return prev.map((b) => (b.id === data.id ? { ...b, ...data } : b));
+      }
+      return [...prev, { read: false, ...data, id: newId(), addedAt: Date.now() }];
+    });
+  };
+
+  const toggleRead = (book) =>
+    setBooks((prev) => prev.map((b) => (b.id === book.id ? { ...b, read: !b.read } : b)));
+
+  const remove = (book) => setBooks((prev) => prev.filter((b) => b.id !== book.id));
+
+  const moveToLibrary = (book) =>
+    setBooks((prev) =>
+      prev.map((b) => (b.id === book.id ? { ...b, list: 'library', read: false, addedAt: Date.now() } : b))
+    );
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify({ app: 'my-library', version: 1, books }, null, 2)], {
+      type: 'application/json',
+    });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `my-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const importBackup = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const incoming = Array.isArray(data) ? data : data.books;
+      if (!Array.isArray(incoming)) throw new Error('No books found in that file.');
+      const clean = incoming
+        .filter((b) => b && typeof b.title === 'string' && b.title.trim())
+        .map((b) => ({
+          id: typeof b.id === 'string' ? b.id : newId(),
+          title: b.title.trim(),
+          author: typeof b.author === 'string' ? b.author.trim() : '',
+          cover: typeof b.cover === 'string' ? b.cover : '',
+          isbn: typeof b.isbn === 'string' ? b.isbn : '',
+          read: !!b.read,
+          list: b.list === 'wishlist' ? 'wishlist' : 'library',
+          addedAt: Number(b.addedAt) || Date.now(),
+        }));
+      if (!window.confirm(`Replace your current library with ${clean.length} books from this backup?`)) return;
+      setBooks(clean);
+    } catch (err) {
+      window.alert(`Could not import: ${err.message}`);
+    }
+  };
+
+  const isLibrary = tab === 'library';
+  const totalHere = isLibrary ? library.length : wishlist.length;
+
+  return (
+    <div className="page">
+      <header className="top">
+        <div>
+          <h1>My Library</h1>
+          <p className="stats">
+            {library.length} on the shelves · {readCount} read · {wishlist.length} wished for
+          </p>
+        </div>
+        <label className="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <span className="sr-only">Search by title or author</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a book or an author…"
+          />
+        </label>
+      </header>
+
+      <div className="toolbar">
+        <nav className="tabs" aria-label="Lists">
+          <button type="button" className={`tab ${isLibrary ? 'active' : ''}`} aria-pressed={isLibrary} onClick={() => setTab('library')}>
+            Bookcase · {library.length}
+          </button>
+          <button type="button" className={`tab ${!isLibrary ? 'active' : ''}`} aria-pressed={!isLibrary} onClick={() => setTab('wishlist')}>
+            Wishlist · {wishlist.length}
+          </button>
+        </nav>
+        <div className="controls">
+          {isLibrary && (
+            <div className="pills" role="group" aria-label="Filter by read status">
+              {[
+                ['all', 'All'],
+                ['read', 'Read'],
+                ['unread', 'Not read'],
+              ].map(([key, text]) => (
+                <button key={key} type="button" className={`pill ${filter === key ? 'active' : ''}`} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          )}
+          <label className="sort">
+            <span className="sr-only">Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="added">Recently added</option>
+              <option value="title">Title A–Z</option>
+              <option value="author">Author A–Z</option>
+            </select>
+          </label>
+          <button type="button" className="add scan" onClick={() => setScanning(true)}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8" />
+            </svg>
+            Scan
+          </button>
+          <button type="button" className="add" onClick={() => setDialog({ mode: 'add' })}>
+            + Add {isLibrary ? 'book' : 'to wishlist'}
+          </button>
+        </div>
+      </div>
+
+      <main className="bookcase">
+        <div className="shelves">
+          {visible.map((book) => (
+            <Book
+              key={book.id}
+              book={book}
+              showBookmark={isLibrary}
+              onOpen={(b) => setDialog({ mode: 'edit', book: b })}
+              onToggleRead={toggleRead}
+            />
+          ))}
+        </div>
+        {loaded && visible.length === 0 && (
+          <div className="empty">
+            {totalHere === 0 ? (
+              <>
+                <p>{isLibrary ? 'Your shelves are empty.' : 'Nothing on your wishlist yet.'}</p>
+                <button type="button" className="add" onClick={() => setDialog({ mode: 'add' })}>
+                  + Add your first {isLibrary ? 'book' : 'wish'}
+                </button>
+              </>
+            ) : (
+              <p>No books match{query ? ` “${query}”` : ' this filter'}.</p>
+            )}
+          </div>
+        )}
+      </main>
+
+      {isLibrary && library.length > 0 && (
+        <p className="legend">
+          <span className="legend-ribbon" aria-hidden="true" /> A gold bookmark means you’ve read it. Click the bookmark spot to change it.
+        </p>
+      )}
+
+      <footer className="foot">
+        <span>Saved in this browser.</span>
+        <button type="button" className="link" onClick={exportBackup}>Download backup</button>
+        <button type="button" className="link" onClick={() => importRef.current?.click()}>Restore backup</button>
+        <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={importBackup} />
+      </footer>
+
+      {scanning && (
+        <Scanner
+          onClose={() => setScanning(false)}
+          onIsbn={(isbn) => {
+            setScanning(false);
+            setDialog({ mode: 'add', prefill: { isbn } });
+          }}
+        />
+      )}
+
+      {dialog && (
+        <BookDialog
+          key={dialog.prefill?.isbn ?? dialog.book?.id ?? 'new'}
+          mode={dialog.mode}
+          book={dialog.book}
+          prefill={dialog.prefill}
+          existing={dialog.prefill?.isbn ? books.find((b) => b.isbn === dialog.prefill.isbn) : undefined}
+          list={dialog.book?.list ?? tab}
+          onClose={() => setDialog(null)}
+          onSave={(data) => {
+            upsert(data);
+            setDialog(null);
+          }}
+          onDelete={(b) => {
+            remove(b);
+            setDialog(null);
+          }}
+          onMoveToLibrary={(b) => {
+            moveToLibrary(b);
+            setDialog(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

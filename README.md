@@ -1,0 +1,65 @@
+# My Library
+
+A small home-library app in the style of a face-out bookcase: your books stand on wooden shelves against a teal wall.
+
+- **Bookcase** and **Wishlist** tabs
+- Search by title or author (accents are ignored, so "garcia" finds "García")
+- Filter by **All / Read / Not read**, and sort by recently added, title or author
+- A gold bookmark marks a book as read. Click the bookmark spot on a book to switch it, or open the book.
+- Covers: press **Find covers** to search Open Library and Google Books by title and author, then pick the edition that looks like your copy. The app keeps a small copy of the picture when the site allows it, and quietly remembers that edition's ISBN. You can also upload a photo or paste an image link. Books without a cover get a drawn one.
+- **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in, and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
+- When a wishlist book arrives, open it and choose **Got it → move to bookcase**.
+
+## Run it
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+## Install it on your Android phone
+
+The app is a PWA: once it's published at an https address, Chrome can install it like a normal app, with its own icon, full screen, and it works offline.
+
+### 1. Build it
+
+```
+npm run build
+```
+
+This makes a `dist` folder holding the whole app. Your books are never part of it.
+
+### 2. Publish the `dist` folder (free)
+
+**Netlify (easiest):** create a free account at netlify.com, open **Netlify Drop** (app.netlify.com/drop) and drag the `dist` folder onto the page. You get an address like `https://something.netlify.app`, which you can rename under Site configuration. To update the app later, run `npm run build` again and drag the new `dist` onto the site's **Deploys** page.
+
+**GitHub Pages:** the site lives under `/<repo-name>/`, so set `BASE_PATH` before building. In PowerShell:
+
+```
+$env:BASE_PATH='/<repo-name>/'; npm run build
+```
+
+### 3. Install on the phone
+
+Open the address in **Chrome** on your phone, then tap **Install app** (or ⋮ → *Add to Home screen* → *Install*). From then on, open it from its icon.
+
+- Updates: after you publish a new build, the app picks it up the next time it's opened with internet.
+- Your library lives on the phone. Use **Download backup** now and then and keep the file somewhere safe, such as Google Drive.
+
+## Scanning from this computer's dev server
+
+Once the app is published and installed, scanning just works. To try it on your phone before publishing, note that browsers only allow the live camera on https pages, so run:
+
+```
+npm run dev:phone
+```
+
+Open the **Network** address it prints (https://192.168…) on your phone. The first time, the browser warns that the certificate isn't trusted, because it's a home-made one for this computer: choose *Advanced → Continue* to go on. Without https, **Take or choose a photo** still works.
+
+Note: books are saved per browser, so books added on the phone are kept on the phone, not on this computer. Use Download / Restore backup to move them across.
+
+## Where your books are kept
+
+Everything is saved in this browser's IndexedDB, on this computer only. Use **Download backup** at the bottom of the page now and then. **Restore backup** loads that file back in, on this or another browser.
