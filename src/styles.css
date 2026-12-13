@@ -191,7 +191,7 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   position: relative;
   align-self: end;
   width: var(--book-w);
-  height: calc(var(--book-w) * var(--r, 1.48));
+  height: calc(var(--book-w) * 1.5); /* every book the same 2:3 shape */
   margin-bottom: var(--plank-h);
 }
 .book-face {

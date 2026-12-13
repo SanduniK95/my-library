@@ -24,9 +24,7 @@ function hash(str) {
 export function coverLook(book) {
   const h = hash(book.id || book.title);
   const [bg, fg] = PALETTE[h % PALETTE.length];
-  // Slightly different heights make the shelf feel real.
-  const ratio = 1.4 + ((h >> 4) % 12) / 100;
-  return { bg, fg, ratio };
+  return { bg, fg };
 }
 
 export function Cover({ book, className = '' }) {
@@ -47,12 +45,11 @@ export function Cover({ book, className = '' }) {
 }
 
 export default function Book({ book, onOpen, onToggleRead, showBookmark }) {
-  const { ratio } = coverLook(book);
   const label =
     `${book.title}${book.author ? ` by ${book.author}` : ''}` +
     (book.series ? `, ${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}` : '');
   return (
-    <div className="book" style={{ '--r': ratio }}>
+    <div className="book">
       <button type="button" className="book-face" onClick={() => onOpen(book)} aria-label={`Open ${label}`}>
         <Cover book={book} />
       </button>
