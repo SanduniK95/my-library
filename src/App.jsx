@@ -6,6 +6,8 @@ import SortMenu from './SortMenu.jsx';
 import ImportDialog from './ImportDialog.jsx';
 import AccountMenu from './AccountMenu.jsx';
 import Settings from './Settings.jsx';
+import FilterSheet from './FilterSheet.jsx';
+import SearchAnswer from './SearchAnswer.jsx';
 import useSlimBar from './useSlimBar.js';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
@@ -22,6 +24,8 @@ const bySeries = (a, b) =>
   seriesNo(a) - seriesNo(b) ||
   normalize(a.title).localeCompare(normalize(b.title));
 
+const matches = (b, q) => normalize(b.title).includes(q) || normalize(b.author).includes(q) || normalize(b.series).includes(q);
+
 const normalize = (s) =>
   (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -36,6 +40,7 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const [importing, setImporting] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const closedByBack = useRef(false);
   const headerRef = useRef(null);
   const searchRef = useRef(null);
@@ -63,7 +68,7 @@ export default function App() {
   }, [ready]);
 
   // Phone back button: close the open dialog or scanner instead of leaving the app.
-  const modalOpen = !!dialog || scanning || importing || settingsOpen;
+  const modalOpen = !!dialog || scanning || importing || settingsOpen || sheetOpen;
   useEffect(() => {
     if (!modalOpen) return;
     history.pushState({ modal: true }, '');
@@ -74,6 +79,7 @@ export default function App() {
       setScanning(false);
       setImporting(false);
       setSettingsOpen(false);
+      setSheetOpen(false);
     };
     window.addEventListener('popstate', onPop);
     return () => {
@@ -90,7 +96,7 @@ export default function App() {
   const visible = useMemo(() => {
     const q = normalize(query);
     let list = books.filter((b) => b.list === tab);
-    if (q) list = list.filter((b) => normalize(b.title).includes(q) || normalize(b.author).includes(q) || normalize(b.series).includes(q));
+    if (q) list = list.filter((b) => matches(b, q));
     if (tab === 'library' && filter !== 'all') list = list.filter((b) => (filter === 'read' ? b.read : !b.read));
     const byText = (key) => (a, b) => normalize(a[key]).localeCompare(normalize(b[key]));
     if (sort === 'title') list = [...list].sort(byText('title'));
@@ -184,6 +190,17 @@ export default function App() {
   const isLibrary = tab === 'library';
   const totalHere = isLibrary ? library.length : wishlist.length;
 
+  // Search looks in both lists, so it can say plainly whether you have the book.
+  const found = useMemo(() => {
+    const q = normalize(query);
+    if (!q) return null;
+    const hits = books.filter((b) => matches(b, q));
+    return { library: hits.filter((b) => b.list === 'library'), wishlist: hits.filter((b) => b.list === 'wishlist') };
+  }, [books, query]);
+
+  // On phones the filter and sort live behind one button; a dot shows when either is changed.
+  const viewChanged = (isLibrary && filter !== 'all') || sort !== 'added';
+
   return (
     <div className="page">
       {lib.message && (
@@ -222,6 +239,7 @@ export default function App() {
             onSignOut={signOut}
             onSettings={() => setSettingsOpen(true)}
             avatarSize={34}
+            syncDot
           />
         </div>
       </div>
@@ -284,18 +302,33 @@ export default function App() {
           onSignIn={lib.signIn}
           onSignOut={signOut}
           onSettings={() => setSettingsOpen(true)}
+          syncDot
         />
       </header>
 
       <div className="toolbar">
         <nav className="tabs" aria-label="Lists">
           <button type="button" className={`tab ${isLibrary ? 'active' : ''}`} aria-pressed={isLibrary} onClick={() => setTab('library')}>
-            Bookcase · {library.length}
+            Bookcase <span className="tab-count">{library.length}</span>
           </button>
           <button type="button" className={`tab ${!isLibrary ? 'active' : ''}`} aria-pressed={!isLibrary} onClick={() => setTab('wishlist')}>
-            Wishlist · {wishlist.length}
+            Wishlist <span className="tab-count">{wishlist.length}</span>
           </button>
         </nav>
+        <button
+          type="button"
+          className="filter-button"
+          aria-label={`Filter and sort${viewChanged ? ' (changed)' : ''}`}
+          aria-haspopup="dialog"
+          onClick={() => setSheetOpen(true)}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
+            <circle cx="16" cy="7" r="2.2" />
+            <circle cx="10" cy="17" r="2.2" />
+          </svg>
+          {viewChanged && <span className="filter-dot" aria-hidden="true" />}
+        </button>
         <div className="controls">
           {isLibrary && (
             <div className="pills" role="group" aria-label="Filter by read status">
@@ -314,7 +347,20 @@ export default function App() {
         </div>
       </div>
 
-      <main className="bookcase">
+      {found && loaded && (
+        <SearchAnswer
+          query={query.trim()}
+          tab={tab}
+          found={found}
+          hiddenByFilter={isLibrary && filter !== 'all' ? found.library.length - visible.length : 0}
+          onShowAll={() => setFilter('all')}
+          onShowList={(list) => setTab(list)}
+          onAdd={(list) => setDialog({ mode: 'add', list, prefill: { title: query.trim() } })}
+        />
+      )}
+
+      {/* While searching, no empty shelves: the answer above says where the book is. */}
+      <main className="bookcase" hidden={!!found && loaded && visible.length === 0}>
         <div className="shelves">
           {visible.map((book) => (
             <Book
@@ -326,7 +372,7 @@ export default function App() {
             />
           ))}
         </div>
-        {loaded && visible.length === 0 && (
+        {loaded && visible.length === 0 && !found && (
           <div className="empty">
             {totalHere === 0 ? (
               <>
@@ -342,10 +388,22 @@ export default function App() {
         )}
       </main>
 
-      {isLibrary && library.length > 0 && (
+      {isLibrary && library.length > 0 && !(found && visible.length === 0) && (
         <p className="legend">
           <span className="legend-ribbon" aria-hidden="true" /> A gold bookmark means you’ve read it. Click the bookmark spot to change it.
         </p>
+      )}
+
+      {sheetOpen && (
+        <FilterSheet
+          isLibrary={isLibrary}
+          filter={filter}
+          sort={sort}
+          counts={{ all: library.length, read: readCount, unread: library.length - readCount }}
+          onFilter={setFilter}
+          onSort={setSort}
+          onClose={() => setSheetOpen(false)}
+        />
       )}
 
       {settingsOpen && (
@@ -402,10 +460,11 @@ export default function App() {
           book={dialog.book}
           prefill={dialog.prefill}
           books={books}
-          list={dialog.book?.list ?? tab}
+          list={dialog.book?.list ?? dialog.list ?? tab}
           onClose={() => setDialog(null)}
           onSave={(data) => {
             upsert(data);
+            if (dialog.list && dialog.list !== tab) setTab(dialog.list);
             setDialog(null);
           }}
           onDelete={(b) => {

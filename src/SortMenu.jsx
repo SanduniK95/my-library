@@ -3,7 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 
-const OPTIONS = [
+export const SORT_OPTIONS = [
   ['added', 'Newest first'],
   ['title', 'Title A–Z'],
   ['author', 'Author A–Z'],
@@ -16,12 +16,12 @@ export default function SortMenu({ value, onChange }) {
   const buttonRef = useRef(null);
   const optionRefs = useRef([]);
   const listId = useId();
-  const current = OPTIONS.find(([key]) => key === value) || OPTIONS[0];
+  const current = SORT_OPTIONS.find(([key]) => key === value) || SORT_OPTIONS[0];
 
   // While open: close on a tap outside, and start with the chosen option focused.
   useEffect(() => {
     if (!open) return;
-    const selected = OPTIONS.findIndex(([key]) => key === value);
+    const selected = SORT_OPTIONS.findIndex(([key]) => key === value);
     optionRefs.current[Math.max(0, selected)]?.focus();
     const onDown = (e) => {
       if (!wrapRef.current?.contains(e.target)) setOpen(false);
@@ -86,7 +86,7 @@ export default function SortMenu({ value, onChange }) {
       </button>
       {open && (
         <ul className="sort-menu" id={listId} role="listbox" aria-label="Sort by" onKeyDown={onListKey}>
-          {OPTIONS.map(([key, text], i) => (
+          {SORT_OPTIONS.map(([key, text], i) => (
             <li
               key={key}
               ref={(el) => (optionRefs.current[i] = el)}

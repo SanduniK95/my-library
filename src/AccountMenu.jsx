@@ -40,7 +40,9 @@ const SYNC_TEXT = {
   offline: 'Offline · changes will sync later',
 };
 
-export default function AccountMenu({ user, available, sync, onSignIn, onSignOut, onSettings, avatarSize = 38 }) {
+const SYNC_WORD = { synced: 'synced', saving: 'saving', offline: 'offline, changes will sync later' };
+
+export default function AccountMenu({ user, available, sync, onSignIn, onSignOut, onSettings, avatarSize = 38, syncDot = false }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
   const buttonRef = useRef(null);
@@ -97,7 +99,7 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={user ? `Account and settings (${user.displayName || user.email})` : 'Account and settings'}
+        aria-label={user ? `Account and settings (${user.displayName || user.email}${syncDot ? `, ${SYNC_WORD[sync] || sync}` : ''})` : 'Account and settings'}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') {
@@ -107,6 +109,8 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
         }}
       >
         <Avatar user={user} size={avatarSize} />
+        {/* Phones: the sync status as a small dot on your avatar (the pill is hidden there). */}
+        {syncDot && user && <span className={`avatar-sync sync-${sync}`} aria-hidden="true"><span className="sync-dot" /></span>}
       </button>
 
       {open && (

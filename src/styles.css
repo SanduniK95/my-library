@@ -688,3 +688,102 @@ button:disabled { opacity: 0.5; cursor: default; }
   .slim-title { display: none; }
   .slim-search { flex: 1; margin-left: 0; }
 }
+
+/* ---------- Lists, filter button and sync dot (phones get their own layout below) ---------- */
+.tab-count::before { content: '· '; }
+.filter-button, .avatar-sync { display: none; }
+.avatar-button { position: relative; }
+
+/* ---------- Search answer (src/SearchAnswer.jsx) ---------- */
+.answer {
+  display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 12px 14px;
+  border-radius: 14px; background: var(--green-tint); border: 1px solid rgba(47, 74, 58, 0.25);
+}
+.answer.elsewhere { background: #f6ecd6; border-color: rgba(160, 124, 58, 0.45); }
+.answer.no { background: #fffaf0; border-color: var(--line-strong); }
+.answer-icon {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center; color: #f7f1e3; background: var(--green);
+}
+.answer-icon.elsewhere { background: var(--gold-line); }
+.answer-icon.no { background: var(--muted); }
+.answer-text { min-width: 0; }
+.answer-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--wall-text); }
+.answer-detail { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.answer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.answer-action {
+  height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: var(--green); color: #fff; font-size: 14px; font-weight: 600;
+}
+.answer-action:hover { background: var(--green-dark); }
+.answer-action.quiet { background: transparent; border: 1px solid var(--line-strong); color: var(--soft); }
+.answer-action.quiet:hover { background: var(--field-hover); }
+
+/* ---------- Filter and sort sheet (src/FilterSheet.jsx) ---------- */
+.dialog.sheet {
+  width: 100%; max-width: 520px; height: fit-content; max-height: calc(100dvh - 40px); margin: auto auto 0;
+  border-radius: 20px 20px 0 0; animation: sheet-in 0.2s ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog.sheet { animation: none; } }
+.sheet-body { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); }
+.sheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: #d3cdbf; }
+.sheet-label { margin: 14px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6b6555; }
+.sheet-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sheet-filters button {
+  height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid #d3cdbf; border-radius: 12px; background: #fff; color: #1f2a28; font-size: 14px; font-weight: 500;
+}
+.sheet-filters button.active { border-color: var(--green); background: var(--green); color: #fff; font-weight: 600; }
+.sheet-count { font-size: 13px; opacity: 0.75; font-weight: 500; }
+.sheet-sorts { display: flex; flex-direction: column; border: 1px solid #e4ddcf; border-radius: 12px; background: #fff; overflow: hidden; }
+.sheet-sorts button {
+  min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+  border: 0; border-top: 1px solid #f0ebe0; background: none; color: #1f2a28; font-size: 15px; text-align: left;
+}
+.sheet-sorts button:first-child { border-top: 0; }
+.sheet-sorts button.active { color: var(--green); font-weight: 600; }
+.sheet-done { width: 100%; height: 50px; margin-top: 18px; font-size: 15px; }
+
+/* ---------- Phones: search at the top, one slim list switch, filter and sort behind a button ---------- */
+@media (max-width: 640px) {
+  .page { padding-top: max(14px, env(safe-area-inset-top)); }
+  /* The title, read counts and sync pill stay for screen readers only. */
+  .top .heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .top { flex-wrap: nowrap; gap: 8px; margin-bottom: 12px; }
+  .top .search { flex: 1 1 auto; min-width: 0; height: 48px; }
+  .top .account { position: static; }
+  .avatar-sync {
+    display: block; position: absolute; right: 5px; bottom: 5px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--wall); box-sizing: border-box; padding: 2px;
+  }
+  .avatar-sync .sync-dot { width: 8px; height: 8px; }
+
+  .toolbar { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; }
+  .tabs {
+    flex: 1 1 auto; gap: 0; padding: 3px; border-radius: 999px;
+    background: rgba(70, 52, 28, 0.08); border: 1px solid rgba(70, 52, 28, 0.1);
+  }
+  .tab {
+    flex: 1; min-height: 0; height: 38px; padding: 0 8px; border-radius: 999px;
+    background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 500;
+  }
+  .tab:hover { background: transparent; color: var(--wall-text); }
+  .tab.active { background: #fffaf0; color: var(--wall-text); font-weight: 600; box-shadow: 0 1px 3px rgba(60, 40, 15, 0.2); }
+  .tab-count { color: var(--muted); font-weight: 500; }
+  .tab-count::before { content: none; }
+  .controls { display: none; }
+  .filter-button {
+    flex: none; position: relative; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--soft);
+  }
+  .filter-button:hover { background: var(--field-hover); }
+  .filter-dot { position: absolute; top: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px var(--wall); }
+}
+@media (max-width: 640px) {
+  /* Room for the whole "Find a book, author or series…" beside the avatar on most phones. */
+  .top .search { padding: 0 14px; gap: 10px; }
+  .top .search input::placeholder { font-size: 15px; }
+  .top .avatar-button { width: 44px; height: 44px; }
+  .top .avatar-sync { right: 3px; bottom: 3px; }
+}
