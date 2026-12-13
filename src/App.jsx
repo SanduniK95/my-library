@@ -265,7 +265,7 @@ export default function App() {
           mode={dialog.mode}
           book={dialog.book}
           prefill={dialog.prefill}
-          existing={dialog.prefill?.isbn ? books.find((b) => b.isbn === dialog.prefill.isbn) : undefined}
+          books={books}
           list={dialog.book?.list ?? tab}
           onClose={() => setDialog(null)}
           onSave={(data) => {

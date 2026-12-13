@@ -3,8 +3,9 @@ import { Cover } from './Book.jsx';
 import { resizeImage } from './storage.js';
 import { findCovers, keepCopy } from './covers.js';
 import { lookupIsbn } from './isbn.js';
+import { findDuplicate } from './duplicates.js';
 
-export default function BookDialog({ mode, book, prefill, existing, list, onClose, onSave, onDelete, onMoveToLibrary }) {
+export default function BookDialog({ mode, book, prefill, books = [], list, onClose, onSave, onDelete, onMoveToLibrary }) {
   const ref = useRef(null);
   const fileRef = useRef(null);
   const titleRef = useRef(null);
@@ -58,6 +59,11 @@ export default function BookDialog({ mode, book, prefill, existing, list, onClos
 
   const isLibrary = list === 'library';
   const isEdit = mode === 'edit';
+  const dup = isEdit ? null : findDuplicate(books, { title, author, isbn });
+  const dupBook = dup?.book;
+  const dupWhere = dupBook?.list === 'wishlist' ? 'on your wishlist' : 'on your bookcase';
+  const edition =
+    dup?.sameEdition === true ? ' (same edition)' : dup?.sameEdition === false ? ' (a different edition)' : '';
 
   const pickFile = async (e) => {
     const file = e.target.files?.[0];
@@ -134,17 +140,12 @@ export default function BookDialog({ mode, book, prefill, existing, list, onClos
       <form onSubmit={submit} className="dialog-body">
         <h2>{isEdit ? 'Edit book' : isLibrary ? 'Add a book' : 'Add to wishlist'}</h2>
 
-        {(lookup || existing) && (
+        {lookup && (
           <div className="notices" role="status">
             {lookup === 'loading' && <p className="notice">Looking up ISBN {isbn}…</p>}
             {lookup === 'found' && <p className="notice ok">Found ISBN {isbn}. Check the details, then add it.</p>}
             {lookup === 'missing' && (
               <p className="notice">ISBN {isbn} isn’t in the book databases yet. Type the title and author, then try Find covers or upload a photo.</p>
-            )}
-            {existing && (
-              <p className="notice warn">
-                You already have this one {existing.list === 'wishlist' ? 'on your wishlist' : 'on your bookcase'}: “{existing.title}”.
-              </p>
             )}
           </div>
         )}
@@ -249,6 +250,29 @@ export default function BookDialog({ mode, book, prefill, existing, list, onClos
           </section>
         )}
 
+        {dupBook && (
+          <div className="dup" role="status">
+            <Cover book={dupBook} className="dup-cover" />
+            <div className="dup-text">
+              <p className="dup-title">
+                {isLibrary && dupBook.list === 'wishlist'
+                  ? 'This book is on your wishlist.'
+                  : !isLibrary && dupBook.list === 'library'
+                    ? 'You already own this book.'
+                    : `You already have this book ${dupWhere}.`}
+              </p>
+              <p className="dup-detail">
+                “{dupBook.title}”{dupBook.author ? ` by ${dupBook.author}` : ''}{edition}
+              </p>
+              {isLibrary && dupBook.list === 'wishlist' && (
+                <button type="button" className="ghost" onClick={() => onMoveToLibrary(dupBook)}>
+                  Move it to the bookcase instead
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="dialog-actions">
           {isEdit && (
             <button
@@ -269,7 +293,7 @@ export default function BookDialog({ mode, book, prefill, existing, list, onClos
             Cancel
           </button>
           <button type="submit" className="primary" disabled={!title.trim() || saving}>
-            {isEdit ? 'Save' : 'Add'}
+            {isEdit ? 'Save' : dupBook ? 'Add anyway' : 'Add'}
           </button>
         </div>
       </form>

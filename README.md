@@ -8,6 +8,7 @@ A small home-library app in the style of a face-out bookcase: your books stand o
 - A gold bookmark marks a book as read. Click the bookmark spot on a book to switch it, or open the book.
 - Covers: press **Find covers** to search Open Library and Google Books by title and author, then pick the edition that looks like your copy. The app keeps a small copy of the picture when the site allows it, and quietly remembers that edition's ISBN. You can also upload a photo or paste an image link. Books without a cover get a drawn one.
 - **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in, and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
+- Adding a book you already have shows a warning as you type, matching by ISBN or by title and author (accents, capitals and subtitles ignored). You can still **Add anyway**; if the match is on your wishlist, you can move it to the bookcase instead.
 - When a wishlist book arrives, open it and choose **Got it → move to bookcase**.
 
 ## Run it
