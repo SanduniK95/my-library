@@ -24,6 +24,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The checks: if either fails, nothing is built or published and the live site stays as it is.
+      - name: Check the code
+        run: npm run lint
+      - name: Run the tests
+        run: npm test
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

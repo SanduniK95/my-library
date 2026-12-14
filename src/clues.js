@@ -26,7 +26,7 @@ const sentences = (text) =>
 const english = (x) => (x.match(/\b(the|and|of|to|his|her|is|was|with|who|their)\b/gi) || []).length >= 2;
 
 // The story, minus the sales talk: every sentence of the description that tells the story.
-function storyText(description) {
+export function storyText(description) {
   return sentences(description)
     .filter((x) => x.length >= 20 && !BLURB.test(x) && english(x))
     .join(' ');
@@ -166,6 +166,15 @@ function giveaways(book) {
   return words.filter((w) => !common.has(w));
 }
 
+// Gemini's clues, minus any that would give the book away or run too long; at most four.
+export function keepClues(list, book) {
+  const banned = giveaways(book);
+  return (list || [])
+    .map((c) => String(c).trim())
+    .filter((c) => c && c.length <= 140 && !banned.some((w) => c.toLowerCase().includes(w)))
+    .slice(0, 4);
+}
+
 /**
  * Resolves to a list of about four clues for this book, or null when none could be written
  * (no connection, AI Logic not set up, or a book Gemini doesn't know).
@@ -211,12 +220,7 @@ async function writeClues(book, signal) {
       await new Promise((r) => setTimeout(r, 2500));
       return model.generateContent(facts);
     });
-    const list = JSON.parse(result.response.text()).clues || [];
-    const banned = giveaways(book);
-    const clues = list
-      .map((c) => String(c).trim())
-      .filter((c) => c && c.length <= 140 && !banned.some((w) => c.toLowerCase().includes(w)))
-      .slice(0, 4);
+    const clues = keepClues(JSON.parse(result.response.text()).clues, book);
     if (!clues.length) return null;
     localStorage.setItem(savedKey(book), JSON.stringify(clues));
     return clues;
