@@ -192,6 +192,8 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
       .then((c) => !ctrl.signal.aborted && setClues(c))
       .catch(() => !ctrl.signal.aborted && setClues(null));
     return () => ctrl.abort();
+    // Only when the chosen book changes: onClues is a new function on every render of the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [book]);
 
   // Once the chosen parcel has come forward, the dimmed shelf behind it goes.

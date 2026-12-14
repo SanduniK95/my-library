@@ -11,7 +11,7 @@ const MAX_LEN = 500; // the online library doesn't take longer titles
 // Split CSV text into rows of cells. Handles quoted cells with commas, quotes ("")
 // and line breaks inside them, Windows/Mac line endings, and ; or tab separators.
 export function parseCsv(text) {
-  text = text.replace(/^﻿/, ''); // Excel's byte-order mark
+  text = text.replace(/^\uFEFF/, ''); // Excel's byte-order mark
   const firstLine = text.slice(0, text.search(/\r?\n|$/));
   const counts = { ',': 0, ';': 0, '\t': 0 };
   let quoted = false;
