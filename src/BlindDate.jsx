@@ -168,6 +168,10 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const [style, setStyle] = useState(savedStyle); // the unwrap lab's chosen style
   const [wrapRound, setWrapRound] = useState(0); // wrapping it again starts fresh paper
   const Paper = style.Paper;
+  // A style that needs downloading (three.js) starts now, while you choose from the shelf.
+  useEffect(() => {
+    style.preload?.();
+  }, [style]);
   const open = phase === 'open' || phase === 'done';
   const busy = phase === 'untying' || phase === 'tearing';
   const [scope, animate] = useAnimate();

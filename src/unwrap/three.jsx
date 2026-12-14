@@ -1,26 +1,38 @@
 // Unwrap style "three.js": the paper is a lit three.js scene over the real book, with shadows
 // on the book and paper that's simulated once it lets go (src/unwrap/three-scene.js). three.js
-// is downloaded only when this style is used; until it's there, plain paper stands in.
+// is downloaded only when this style is used; until it's ready, grainy CSS paper stands in.
 import { useEffect, useRef, useState } from 'react';
 import { Book, Ribbon, UNTIE as RIBBON_UNTIE, FADE_UNTIE as RIBBON_FADE } from './classic.jsx';
 import './three.css';
 
 const DIALS = ['peel', 'drop', 'curl-l', 'curl-r', 'fall-l', 'fall-r']; // as in three-scene.js
 
+// Fetch three.js and set the scene up early: the blind-date screen calls this as soon as it opens
+// with this style, so it's all ready by the time you've chosen a parcel.
+let loading = null;
+const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+export const preload = () =>
+  (loading ??= import('./three-scene.js').then((scene) => {
+    whenIdle(() => scene.warmUp());
+    return scene;
+  }));
+
 export function Paper({ book, open }) {
-  const canvas = useRef(null);
+  const host = useRef(null); // the scene puts its canvas in here
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let stop = null;
     let cancelled = false;
-    import('./three-scene.js')
+    preload()
       .then(({ startScene }) => {
         if (cancelled) return;
-        stop = startScene(canvas.current, canvas.current.parentElement);
-        if (stop) setReady(true);
+        stop = startScene(host.current, () => !cancelled && setReady(true));
       })
-      .catch((err) => console.warn('three.js unwrap:', err));
+      .catch((err) => {
+        loading = null; // try again next time
+        console.warn('three.js unwrap:', err);
+      });
     return () => {
       cancelled = true;
       stop?.();
@@ -30,8 +42,8 @@ export function Paper({ book, open }) {
   return (
     <>
       <Book book={book} open={open} />
-      <canvas ref={canvas} className={`t3-canvas ${ready ? 'ready' : ''}`} aria-hidden="true" />
-      {!ready && <div className="t3-fallback" aria-hidden="true" />}
+      <div ref={host} className={`t3-host ${ready ? 'ready' : ''}`} />
+      <div className={`t3-fallback ${ready ? 'gone' : ''}`} aria-hidden="true" />
       <div className="t3-dials" aria-hidden="true">
         {DIALS.map((d) => (
           <span key={d} className={`t3-dial ${d}`} />

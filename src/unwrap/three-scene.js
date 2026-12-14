@@ -158,13 +158,24 @@ function makeCloth(piece) {
   return { links, prev: null, time: 0 };
 }
 
-export function startScene(canvas, parcel) {
+// Everything that takes a while is made once, ahead of time, while you're still at the shelf
+// (three.jsx asks for it when the blind-date screen opens): the paper textures, and a canvas with
+// its renderer, lights and materials, already drawn once so the graphics card has prepared
+// everything. Choosing a parcel then just moves that canvas into it (a canvas keeps its graphics
+// context when it moves) and adds the paper.
+let stage = null;
+export function warmUp() {
+  if (stage) return stage;
+  const canvas = document.createElement('canvas');
+  canvas.className = 't3-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
   let renderer;
   try {
     renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   } catch (err) {
     console.warn('three.js unwrap:', err);
-    return null;
+    stage = { failed: true };
+    return stage;
   }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -185,18 +196,49 @@ export function startScene(canvas, parcel) {
   scene.add(sun);
 
   // The book, for shadows only: invisible but for the shade that falls on it.
-  const H0 = parcel.offsetHeight / parcel.offsetWidth;
-  const bookShade = new Mesh(new PlaneGeometry(1, H0), new ShadowMaterial({ opacity: 0.32 }));
+  const bookShade = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ opacity: 0.32 }));
   bookShade.receiveShadow = true;
   scene.add(bookShade);
 
-  const kraft = kraftMap();
-  const inside = insideMap();
   const crinkle = crinkleMap();
   const material = (map, side) =>
     new MeshStandardMaterial({ map, bumpMap: crinkle, bumpScale: 0.9, roughness: 0.88, metalness: 0, side, vertexColors: true, transparent: true });
-  const outsideMat = material(kraft, FrontSide);
-  const insideMat = material(inside, BackSide);
+  const outsideMat = material(kraftMap(), FrontSide);
+  const insideMat = material(insideMap(), BackSide);
+
+  // One small drawing with a stand-in sheet of each paper, so everything is prepared now.
+  const trial = sheet(2, [0, 1], () => -0.4, () => 0.4, 0.5);
+  for (let i = 0; i < trial.n * trial.m; i++) trial.pos.set([trial.flat[i * 2], trial.flat[i * 2 + 1], 0.01], i * 3);
+  trial.geo.computeVertexNormals();
+  const trialMeshes = [outsideMat, insideMat].map((mat) => {
+    const mesh = new Mesh(trial.geo, mat);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    return mesh;
+  });
+  camera.projectionMatrix.makePerspective(-0.1, 0.1, 0.15, -0.15, 0.5, 8);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+  renderer.setSize(8, 8, false);
+  renderer.render(scene, camera);
+  trialMeshes.forEach((m) => scene.remove(m));
+  trial.geo.dispose();
+
+  stage = { canvas, renderer, scene, camera, bookShade, outsideMat, insideMat, busy: false };
+  return stage;
+}
+
+// Puts the paper in the parcel and runs it. host: an element in the parcel to hold the canvas.
+// onReady: called once the paper has been drawn, so the page can swap its stand-in paper for it.
+export function startScene(host, onReady) {
+  const st = warmUp();
+  if (st.failed || st.busy) return null;
+  st.busy = true;
+  const { canvas, renderer, scene, camera, bookShade, outsideMat, insideMat } = st;
+  const parcel = host.parentElement;
+  canvas.style.opacity = ''; // a fade from last time (reduce motion) mustn't stick
+  host.appendChild(canvas);
+  const H0 = parcel.offsetHeight / parcel.offsetWidth;
+  bookShade.scale.set(1, H0, 1);
 
   const o = 3 / parcel.offsetWidth; // the paper reaches 3px past the book
   const hx = 0.5 + o;
@@ -402,14 +444,22 @@ export function startScene(canvas, parcel) {
     const fade = Math.min(pieces.left.fade ?? 1, pieces.right.fade ?? 1);
     outsideMat.opacity = insideMat.opacity = fade;
     renderer.render(scene, camera);
+    if (!shown) {
+      shown = true;
+      onReady?.();
+    }
   };
+  let shown = false;
   frame = requestAnimationFrame(draw);
 
   return () => {
     cancelAnimationFrame(frame);
-    for (const p of Object.values(pieces)) p.geo.dispose();
-    [outsideMat, insideMat, bookShade.material, kraft, inside, crinkle].forEach((x) => x.dispose());
-    bookShade.geometry.dispose();
-    renderer.dispose();
+    for (const p of Object.values(pieces)) {
+      p.meshes.forEach((m) => scene.remove(m));
+      p.geo.dispose();
+    }
+    renderer.clear();
+    canvas.remove(); // kept, with its renderer, for the next parcel
+    st.busy = false;
   };
 }
