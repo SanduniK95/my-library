@@ -7,23 +7,10 @@
 //   REVEAL_MS        when, after the tear starts, the book counts as unwrapped (title, sparkles)
 //   FADE_UNTIE/TEAR  what to fade instead, for "reduce motion"
 import { Cover } from '../Book.jsx';
+import { Ribbon } from './string.jsx';
 
-// The ribbon: twine both ways round, a bow, and the "Read me?" note. Shared by the styles.
-export const Ribbon = () => (
-  <>
-    <div className="blind-twine v" aria-hidden="true" />
-    <div className="blind-twine h" aria-hidden="true" />
-    <svg className="blind-bow" width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
-      <g fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round">
-        <path className="bow-loop l" pathLength="1" d="M32 22C20 6 6 8 8 18s16 8 24 4" />
-        <path className="bow-loop r" pathLength="1" d="M32 22c12-16 26-14 24-4s-16 8-24 4" />
-        <path className="bow-tail" pathLength="1" d="M32 22l-8 20M32 22l10 19" />
-      </g>
-      <circle className="bow-knot" cx="32" cy="22" r="4" fill="#d9c49a" />
-    </svg>
-    <p className="blind-readme" aria-hidden="true">Read me?</p>
-  </>
-);
+// The string and bow, and how they come undone, are shared by every style (string.jsx).
+export { Ribbon, UNTIE, FADE_UNTIE } from './string.jsx';
 
 // The book itself, with the gleam that sweeps across it once it's out.
 export const Book = ({ book, open }) => (
@@ -32,21 +19,6 @@ export const Book = ({ book, open }) => (
     <span className="blind-gleam" aria-hidden="true" />
   </div>
 );
-
-// Pulling the ribbon: the knot slides towards the pulled tail while the loops unravel, the bow
-// comes away, and the twine goes slack and slips off (across to the right, and down).
-export const UNTIE = [
-  ['.blind-readme, .blind-hint', { opacity: 0 }, { duration: 0.2, at: 0 }],
-  ['.blind-bow', { x: 16, y: 10 }, { duration: 0.25, at: 0, ease: 'easeOut' }],
-  ['.bow-loop.l', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.05, ease: 'easeIn' }],
-  ['.bow-loop.r', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.12, ease: 'easeIn' }],
-  ['.bow-tail', { strokeDashoffset: 1 }, { duration: 0.25, at: 0.22, ease: 'easeIn' }],
-  ['.bow-knot', { opacity: 0 }, { duration: 0.2, at: 0.2 }],
-  ['.blind-bow', { x: 90, y: 70, rotate: 35, opacity: 0 }, { duration: 0.35, at: 0.32, ease: 'easeIn' }],
-  ['.blind-twine.h', { x: ['0%', '-3%', '115%'], rotate: [0, 2, 6], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.3, ease: 'easeIn' }],
-  ['.blind-twine.v', { y: ['0%', '-2%', '110%'], rotate: [0, -2, -5], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.38, ease: 'easeIn' }],
-];
-export const FADE_UNTIE = '.blind-bow, .blind-twine, .blind-readme, .blind-hint';
 
 export function Paper({ book, open }) {
   return (

@@ -59,7 +59,7 @@ export function Paper({ book, open }) {
   );
 }
 
-export const UNTIE = [...RIBBON_UNTIE, ['.p3-edge-twine', { opacity: 0, y: 40 }, { duration: 0.4, at: 0.35, ease: 'easeIn' }]];
+export const UNTIE = [...RIBBON_UNTIE, ['.p3-edge-twine', { opacity: 0, y: 40 }, { duration: 0.35, at: 0.55, ease: 'easeIn' }]];
 export const FADE_UNTIE = `${RIBBON_FADE}, .p3-edge-twine`;
 
 // The strip peels from the top: band by band it lifts and rolls down towards you, with a catch
