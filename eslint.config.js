@@ -30,4 +30,6 @@ export default [
   { files: ['*.config.js', 'scripts/**/*.js'], languageOptions: { globals: globals.node } },
   // Tests.
   { files: ['**/*.test.js'], languageOptions: { globals: { ...globals.node } } },
+  // Browser tests: Playwright's fixtures have a `use` that isn't React's.
+  { files: ['e2e/**/*.js', 'playwright.config.js'], languageOptions: { globals: globals.node }, rules: { 'react-hooks/rules-of-hooks': 'off' } },
 ];

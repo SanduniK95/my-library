@@ -29,6 +29,19 @@ jobs:
         run: npm run lint
       - name: Run the tests
         run: npm test
+      - name: Get the test browser
+        run: npx playwright install --with-deps chromium
+      - name: Run the browser tests (phone size, with accessibility checks)
+        run: npm run test:e2e
+      - name: Keep the browser test report if they failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
       - run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/

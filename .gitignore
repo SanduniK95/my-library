@@ -3,3 +3,5 @@ dist
 dev-dist
 .claude/
 *.log
+test-results/
+playwright-report/

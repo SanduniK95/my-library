@@ -68,4 +68,6 @@ export default defineConfig(({ mode }) => ({
     }),
   ],
   server: { port: 5173 },
+  // Unit tests (npm test) are next to the code; the browser tests in e2e/ run with Playwright.
+  test: { exclude: ['e2e/**', 'node_modules/**', 'dist/**'] },
 }));
