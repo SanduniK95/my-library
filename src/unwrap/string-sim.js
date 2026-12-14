@@ -96,18 +96,12 @@ export function makeString(els) {
   const d = (a, b) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
   for (let i = 0; i < n - 1; i++) rest[i] = d(i, i + 1);
   for (let i = 0; i < n - 2; i++) rest2[i] = d(i, i + 2);
-  // How far along the cord itself each point is: the twists are drawn from this, so they move
-  // with the cord as it slides.
+  // How far along the cord itself each point is. The twists are spaced by this, so they stay
+  // put on the cord and move with it as it slides.
   const mat = new Float32Array(n);
   for (let i = 1; i < n; i++) mat[i] = mat[i - 1] + rest[i - 1];
-  const twists = [];
-  const twist = (j) => {
-    if (!twists[j]) {
-      twists[j] = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      els.twists.appendChild(twists[j]);
-    }
-    return twists[j];
-  };
+  const TWIST = 2.6; // one twist every this far along the cord
+  const SLANT = 0.85; // how far a twist leans along the cord, either side of its middle
   const held = new Set(knots.slice(0, 4)); // held in the knot while it's tied
   let slide = knots[4]; // where the last pass is, along the cord (fractional)
   const loopStart = knots[3];
@@ -305,13 +299,8 @@ export function makeString(els) {
   const draw = (opacity = 1) => {
     let line = '';
     let shade = '';
-    let run = '';
-    let runs = 0;
-    const endRun = () => {
-      if (!run) return;
-      twist(runs++).setAttribute('d', run);
-      run = '';
-    };
+    let twists = '';
+    let was = false; // the point before was drawn
     let gap = true;
     let shadeGap = true;
     for (let i = 0; i < n; i++) {
@@ -321,12 +310,33 @@ export function makeString(els) {
       const z = pos[k + 2];
       if (hidden(x, y, z)) {
         gap = shadeGap = true;
-        endRun();
+        was = false;
         continue;
       }
+      // The twists between the point before and this one: short slanted strokes across the cord.
+      if (was) {
+        const k0 = k - 3;
+        const dx = x - pos[k0];
+        const dy = y - pos[k0 + 1];
+        const len = Math.hypot(dx, dy);
+        if (len > 0.05) {
+          const tx = dx / len;
+          const ty = dy / len;
+          const m0 = mat[i - 1];
+          const span = mat[i] - m0;
+          for (let m = Math.ceil(m0 / TWIST) * TWIST; m < mat[i]; m += TWIST) {
+            const t = (m - m0) / span;
+            const cx = pos[k0] + dx * t;
+            const cy = pos[k0 + 1] + dy * t;
+            // Across the cord (its radius each way), leaning along it.
+            const ax = -ty * R + tx * SLANT;
+            const ay = tx * R + ty * SLANT;
+            twists += `M${fmt(cx - ax)} ${fmt(cy - ay)}L${fmt(cx + ax)} ${fmt(cy + ay)}`;
+          }
+        }
+      }
+      was = true;
       line += `${gap ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`;
-      if (!run) twist(runs).style.strokeDashoffset = -mat[i];
-      run += `${run ? 'L' : 'M'}${fmt(x)} ${fmt(y)}`;
       gap = false;
       // A shadow on the paper, only where the cord lies on it or just above (higher up, a real
       // shadow blurs away), so it always reads as the cord's own.
@@ -336,9 +346,8 @@ export function makeString(els) {
         shadeGap = false;
       } else shadeGap = true;
     }
-    endRun();
-    for (let j = runs; j < twists.length; j++) twists[j].setAttribute('d', '');
     els.cord.setAttribute('d', line);
+    els.twists.setAttribute('d', twists);
     els.shade.setAttribute('d', shade);
     els.svg.style.opacity = opacity;
     els.knot.style.opacity = tied ? 1 : 0;
@@ -447,8 +456,6 @@ export function makeString(els) {
     stop: () => {
       stopped = true;
       cancelAnimationFrame(frame);
-      twists.forEach((t) => t.remove());
-      twists.length = 0;
     },
   };
 }

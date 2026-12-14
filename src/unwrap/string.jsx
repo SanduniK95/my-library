@@ -32,8 +32,8 @@ export function Ribbon() {
       <svg ref={svg} className="blind-string" viewBox="0 0 100 150" aria-hidden="true">
         <path ref={shade} className="str-shade" />
         <path ref={cord} className="str-cord" />
-        {/* The cord's twists, drawn along it so they travel with it as it slides. */}
-        <g ref={twists} className="str-twists" />
+        {/* The cord's twists: slanted strokes, spaced along it so they travel with it as it slides. */}
+        <path ref={twists} className="str-twists" />
         <circle ref={knot} className="str-knot" cx="62" cy="54" r="2.2" />
       </svg>
       <p className="blind-readme" aria-hidden="true">Read me?</p>
