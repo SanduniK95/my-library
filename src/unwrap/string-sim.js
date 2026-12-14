@@ -20,7 +20,7 @@ const R = 1.1; // the cord's radius: how far off a face it lies
 const K = [62, 54]; // the knot
 const SEG = 2.4; // spacing of the points
 const STEP = 1 / 120;
-const ITER = 16;
+const ITER = 24;
 const GRAVITY = 220;
 const FRICTION = 0.35; // on the paper, while tied
 const FRICTION_LOOSE = 0.06; // once it's loose it slides easily
@@ -98,7 +98,6 @@ export function makeString(els) {
   let tied = true;
   let released = false; // the knot has given
   let friction = FRICTION;
-  let collide = true;
   const tail = n - 1;
   const grab = { on: false, x: 0, y: 0, z: 0 };
 
@@ -118,8 +117,10 @@ export function makeString(els) {
       pos[k + 2] += vz;
     }
     for (let it = 0; it < ITER; it++) {
-      // Keep each point its distance from the next (and, loosely, the one after).
-      for (let i = 0; i < n - 1; i++) link(i, i + 1, rest[i], 1);
+      // Keep each point its distance from the next (and, loosely, the one after). Every other
+      // pass works back from the tail, so a pull carries along the whole cord without stretching it.
+      if (it % 2) for (let i = n - 2; i >= 0; i--) link(i, i + 1, rest[i], 1);
+      else for (let i = 0; i < n - 1; i++) link(i, i + 1, rest[i], 1);
       for (let i = 0; i < n - 2; i += 2) link(i, i + 2, rest2[i], 0.12);
       if (tied) {
         // The held passes stay in the knot; the sliding one is pulled to it wherever it is.
@@ -127,7 +128,7 @@ export function makeString(els) {
         ring();
       }
       if (grab.on) pos.set([grab.x, grab.y, grab.z], tail * 3);
-      if (collide) for (let i = 0; i < n; i++) box(i);
+      for (let i = 0; i < n; i++) box(i);
     }
     if (tied) {
       // The right loop has been pulled through: the knot gives.
@@ -214,6 +215,15 @@ export function makeString(els) {
     }
   };
 
+  // Is all of it off the parcel (outside its outline, or well in front of it)?
+  const clear = () => {
+    for (let i = 0; i < n; i++) {
+      const k = i * 3;
+      if (pos[k + 2] < 6 && pos[k] > -3 && pos[k] < 103 && pos[k + 1] > -3 && pos[k + 1] < 153) return false;
+    }
+    return true;
+  };
+
   // --- Drawing: the cord and its shadow, as SVG paths, leaving out what's behind the parcel ---
   const fmt = (x) => Math.round(x * 10) / 10;
   const draw = (opacity = 1) => {
@@ -233,9 +243,11 @@ export function makeString(els) {
       line += `${gap ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`;
       gap = false;
       // A shadow on the paper, further off the more the cord lifts.
-      if (z > -0.6 && z < 30 && x > -1 && x < 101 && y > -1 && y < 151) {
+      // A shadow on the paper, only where the cord lies on it or just above (higher up, a real
+      // shadow blurs away), so it always reads as the cord's own.
+      if (z > -0.6 && z < R + 3 && x > -1 && x < 101 && y > -1 && y < 151) {
         const lift = Math.max(0, z - R);
-        shade += `${shadeGap ? 'M' : 'L'}${fmt(x + 0.5 + lift * 0.35)} ${fmt(y + 1 + lift * 0.6)}`;
+        shade += `${shadeGap ? 'M' : 'L'}${fmt(x + 0.5 + lift * 0.3)} ${fmt(y + 1 + lift * 0.4)}`;
         shadeGap = false;
       } else shadeGap = true;
     }
@@ -259,8 +271,9 @@ export function makeString(els) {
       Object.assign(grab, { on: true, x: t0[0], y: t0[1], z: t0[2] });
       let mode = pointer ? 'finger' : 'auto';
       let dir = [0.72, 0.6]; // the way it's pulled, if you just tap
-      let speed = 140;
+      let speed = 150;
       let since = 0; // seconds since letting go
+      let leaving = false; // when it started to fade
       let last = null;
       const start = pointer ? [pointer.clientX, pointer.clientY] : null;
       const id = pointer?.pointerId;
@@ -285,7 +298,7 @@ export function makeString(els) {
         } else last = { x, y, t: now };
         grab.x = x;
         grab.y = y;
-        grab.z = R + 0.6 + Math.min(14, Math.hypot(ux, uy) * 0.08);
+        grab.z = R + 0.6 + Math.min(30, Math.hypot(ux, uy) * 0.25);
       };
       const up = (e) => {
         if (e.pointerId !== id) return;
@@ -309,17 +322,18 @@ export function makeString(els) {
         prevT = now;
         if (mode === 'auto') {
           since += dt;
-          speed += 520 * dt;
+          speed += 260 * dt;
           grab.x += dir[0] * speed * dt;
           grab.y += dir[1] * speed * dt;
-          grab.z = Math.min(40, grab.z + 30 * dt);
-          // Loose by now and still not off? Let it slip off the parcel.
-          if (since > 0.9) collide = false;
+          grab.z = Math.min(60, grab.z + 70 * dt);
         }
         for (let s = 0; s < Math.round(dt / STEP); s++) step(STEP);
-        const fade = mode === 'auto' && released ? Math.min(1, Math.max(0, (since - 0.55) / 0.45)) : 0;
+        // Gone once it's clear of the parcel (or, as a safety net, after a couple of seconds):
+        // then it fades away as it goes.
+        if (mode === 'auto' && released && !leaving && (clear() || since > 1.8)) leaving = since;
+        const fade = leaving === false ? 0 : Math.min(1, (since - leaving) / 0.3);
         draw(1 - fade);
-        if (fade >= 1 || since > 2.4) {
+        if (fade >= 1) {
           off();
           finish?.();
           return;
