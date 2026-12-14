@@ -809,9 +809,12 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 18px 4px 8px; margin: 0 -4px;
 }
 
-/* First, a bookcase of wrapped books, like the main bookcase. Tapping one dims the shelves and
-   slides it forward out of its slot (its --dx/--dy/--scale are set by BlindDate.jsx). */
+/* The shelf and the parcel take turns in one scene. While the chosen parcel comes forward, the
+   dimmed shelf stays behind it, laid over the scene, then fades. Motion (in BlindDate.jsx) moves
+   the parcel, its paper, bow and tag; the CSS here only styles them. */
+.blind-scene { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .blind-stage.shelf { overflow: hidden; justify-content: center; padding-top: 14px; }
+.blind-stage.shelf.leaving { position: absolute; inset: 0 -4px; margin: 0; z-index: 1; }
 .shelf-case {
   --pw: min(64px, 9dvh, calc((100vw - 120px) / 4)); position: relative; width: 100%; box-sizing: border-box; flex: none;
   border: 12px solid var(--frame); border-radius: 6px; background: var(--back);
@@ -819,12 +822,10 @@ button:disabled { opacity: 0.5; cursor: default; }
   animation: shelf-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 @keyframes shelf-in { from { opacity: 0; transform: translateY(14px); } }
-/* The shelves dim once a parcel is chosen; the chosen one sits above the shade. */
-.shelf-case::after {
-  content: ''; position: absolute; inset: -12px; border-radius: 6px; background: rgba(18, 10, 4, 0.62);
-  opacity: 0; transition: opacity 0.35s; pointer-events: none; z-index: 1;
+/* The shelves dim once a parcel is chosen. */
+.shelf-shade {
+  position: absolute; inset: -12px; border-radius: 6px; background: rgba(18, 10, 4, 0.62); pointer-events: none;
 }
-.shelf-case.dim::after { opacity: 1; }
 .shelf-row {
   display: flex; justify-content: space-around; align-items: flex-end; padding: 14px 8px 0;
   border-bottom: 14px solid var(--plank); box-shadow: inset 0 -3px 0 var(--plank-top), inset 0 14px 18px -10px rgba(0, 0, 0, 0.6);
@@ -837,41 +838,27 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .shelf-pick {
   position: absolute; inset: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer;
-  transition: transform 0.2s;
 }
-.shelf-pick:hover:not(:disabled) { transform: translateY(-4px); }
 .shelf-pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .shelf-pick:disabled { cursor: default; }
-.shelf-pick.chosen {
-  z-index: 2; transform: translate(var(--dx), var(--dy)) scale(var(--scale));
-  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
-}
 .shelf-parcel {
   position: absolute; inset: 0; display: block; border-radius: 2px 4px 4px 2px; transform: rotate(var(--tilt));
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
     var(--kraft);
   box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.6);
-  transition: transform 0.75s, box-shadow 0.5s;
 }
 .shelf-parcel::before, .shelf-parcel::after { content: ''; position: absolute; }
 .shelf-parcel::before { top: 0; bottom: 0; left: 62%; width: 2px; background: repeating-linear-gradient(180deg, #efe2c4 0 4px, rgba(0, 0, 0, 0.12) 4px 7px); }
 .shelf-parcel::after { left: 0; right: 0; top: 36%; height: 2px; background: repeating-linear-gradient(90deg, #efe2c4 0 4px, rgba(0, 0, 0, 0.12) 4px 7px); }
 .shelf-parcel svg { position: absolute; left: calc(62% - 15px); top: calc(36% - 9px); z-index: 1; }
-.chosen .shelf-parcel {
-  transform: none;
-  box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.12), 0 0 22px 2px rgba(240, 207, 138, 0.75), 0 14px 18px -8px rgba(0, 0, 0, 0.6);
-}
 .shelf-note { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
 
 /* The parcel: the book under brown paper and twine. Unwrapping tears the paper away. */
 .blind-parcel {
   --pw: min(186px, 26dvh); position: relative; flex: none; width: var(--pw); height: calc(var(--pw) * 1.5);
-  transform: rotate(-3deg); animation: blind-arrive 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  z-index: 2; /* above the dimmed shelf as it comes forward */
 }
-/* It carries on from where the shelf left it: already near the middle, settling into place. */
-@keyframes blind-arrive { from { opacity: 0.4; transform: scale(0.92) rotate(0deg); } }
-.blind-stage.open .blind-parcel { transform: none; transition: transform 0.5s 0.3s; }
 .blind-book { position: absolute; inset: 0; border-radius: 4px; overflow: hidden; }
 .blind-stage.open .blind-book {
   box-shadow: 0 0 0 1px var(--line), 0 0 40px 6px rgba(240, 207, 138, 0.75), 0 24px 40px -16px rgba(60, 40, 15, 0.6);
@@ -883,7 +870,6 @@ button:disabled { opacity: 0.5; cursor: default; }
     linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
     linear-gradient(200deg, transparent 0 55%, rgba(0, 0, 0, 0.06) 55% 56%, transparent 56%),
     #b98b5a;
-  transition: transform 0.7s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.5s 0.25s;
 }
 /* A torn edge down the middle, where the two halves meet. */
 .blind-paper.left {
@@ -901,19 +887,16 @@ button:disabled { opacity: 0.5; cursor: default; }
   content: ''; position: absolute; inset: 8px 6px -2px; border-radius: 6px;
   box-shadow: 0 22px 30px -8px rgba(60, 40, 15, 0.45);
 }
-.blind-stage.open .blind-paper.left { transform: translate(-70%, 30px) rotate(-28deg); opacity: 0; }
-.blind-stage.open .blind-paper.right { transform: translate(70%, 40px) rotate(24deg); opacity: 0; }
 .blind-twine { position: absolute; transition: opacity 0.2s; }
 .blind-twine.v { top: -3px; bottom: -3px; left: 62%; width: 4px; background: repeating-linear-gradient(180deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
 .blind-twine.h { left: -3px; right: -3px; top: 36%; height: 4px; background: repeating-linear-gradient(90deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
-.blind-bow { position: absolute; left: calc(62% - 30px); top: calc(36% - 20px); transition: opacity 0.2s, transform 0.3s; }
+.blind-bow { position: absolute; left: calc(62% - 30px); top: calc(36% - 20px); }
 .blind-readme {
   position: absolute; left: 12px; top: 9%; margin: 0; transform: rotate(-6deg); transition: opacity 0.2s;
   font: 700 26px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
 }
 .blind-stage.open .blind-twine,
 .blind-stage.open .blind-readme { opacity: 0; }
-.blind-stage.open .blind-bow { opacity: 0; transform: translateY(-30px) rotate(20deg); }
 .blind-parcel .pick-sparkle { animation-delay: 0.7s; }
 
 /* The tag of clues, tied on with a bit of twine. */
@@ -927,9 +910,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 24px 18px 16px; background: #fbf5e6; transform: rotate(2.5deg);
   clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
   font: 500 19px/1.25 Caveat, 'Segoe Print', cursive; color: #2a2620;
-  animation: blind-tag-in 0.45s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-@keyframes blind-tag-in { from { opacity: 0; transform: translateY(-12px) rotate(8deg); } }
 .blind-tag::before {
   content: ''; position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px;
   border-radius: 50%; background: #e7dcc2; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
@@ -973,11 +954,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 @keyframes pick-fade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .blind-parcel, .blind-tag, .blind-result > *, .blind-writing i, .shelf-case { animation: none; }
-  .shelf-pick, .shelf-pick.chosen, .shelf-parcel { transition: none; }
-  .shelf-pick.chosen { transform: none; }
-  .blind-paper, .blind-bow, .blind-twine, .blind-readme, .blind-stage.open .blind-parcel { transition: opacity 0.2s; }
-  .blind-stage.open .blind-paper.left, .blind-stage.open .blind-paper.right { transform: none; }
+  /* Motion keeps fades and drops the movement itself (MotionConfig reducedMotion="user"). */
+  .blind-result > *, .blind-writing i, .shelf-case { animation: none; }
   .pick-sparkle { animation: none; opacity: 1; }
 }
 

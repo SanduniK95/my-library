@@ -1,7 +1,7 @@
 {
   "name": "my-library",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -13,6 +13,7 @@
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "firebase": "^13.5.0",
+    "motion": "^15.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

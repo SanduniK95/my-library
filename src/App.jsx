@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import Book from './Book.jsx';
 import BookDialog from './BookDialog.jsx';
 import Scanner from './Scanner.jsx';
@@ -8,11 +8,16 @@ import AccountMenu from './AccountMenu.jsx';
 import Settings from './Settings.jsx';
 import FilterSheet from './FilterSheet.jsx';
 import SearchAnswer from './SearchAnswer.jsx';
-import BlindDate from './BlindDate.jsx';
 import useSlimBar from './useSlimBar.js';
 import { ConfirmHost, ask, tell } from './Confirm.jsx';
 import { useLibrary, newId } from './library.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
+
+// Pick my next read (and the animation library it uses) loads separately, so the bookcase opens
+// faster; it's fetched quietly once the app is idle, so the first tap doesn't wait for it.
+const loadBlindDate = () => import('./BlindDate.jsx');
+const BlindDate = lazy(loadBlindDate);
+if (typeof window !== 'undefined') (window.requestIdleCallback || ((f) => setTimeout(f, 3000)))(() => loadBlindDate());
 
 // Series order: each series A–Z, in its own reading order (1, 2, 2.5, 3…); books without a series last, by title.
 const seriesNo = (b) => {
@@ -466,15 +471,17 @@ export default function App() {
       )}
 
       {picking && (
-        <BlindDate
-          books={unread}
-          onClose={() => setPicking(false)}
-          onClues={(id, clues, written) => lib.update(id, { clues, cluesFor: written })}
-          onOpen={(book) => {
-            setPicking(false);
-            setDialog({ mode: 'edit', book });
-          }}
-        />
+        <Suspense fallback={null}>
+          <BlindDate
+            books={unread}
+            onClose={() => setPicking(false)}
+            onClues={(id, clues, written) => lib.update(id, { clues, cluesFor: written })}
+            onOpen={(book) => {
+              setPicking(false);
+              setDialog({ mode: 'edit', book });
+            }}
+          />
+        </Suspense>
       )}
 
       {settingsOpen && (

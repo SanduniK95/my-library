@@ -2,14 +2,22 @@
 // your unread ones, at random); tap one and the shelves dim while it slides forward out of its
 // slot. Then it waits in brown paper with a tag of clues written by Gemini: unwrap it to meet the
 // book, or put it back and choose another. Full screen on phones.
+//
+// Animated with Motion: the parcel on the shelf and the big parcel are one object (layoutId), so
+// it glides out of its slot and back into it on a spring. Motion also follows the device's
+// "reduce motion" setting.
 
 import { useEffect, useRef, useState } from 'react';
+import { LazyMotion, MotionConfig, domMax, m } from 'motion/react';
 import { Cover } from './Book.jsx';
 import { findClues } from './clues.js';
 
 const SHELF = 12; // parcels on the shelf: 3 rows of 4
 const PER_ROW = 4;
-const SLIDE_MS = 850; // how long the chosen parcel takes to come forward
+const LEAVE_MS = 900; // how long the dimmed shelf stays behind the parcel as it comes forward
+
+// The parcel's journey between the shelf and the middle of the screen.
+const GLIDE = { type: 'spring', bounce: 0.22, duration: 0.8 };
 
 // Up to SHELF of the books, in random order.
 const shelfFrom = (books) => {
@@ -20,8 +28,6 @@ const shelfFrom = (books) => {
   }
   return list.slice(0, SHELF);
 };
-
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // A small wrapped book on the shelf, each at its own slight tilt and in its own shade of kraft.
 const TILTS = [-1, 1.5, 0, -2, 1, 0, -1.5, 2, 0.5, -1, 1, -0.5];
@@ -34,57 +40,57 @@ const MiniParcel = ({ i }) => (
   </span>
 );
 
-// The bookcase of parcels. Tapping one dims the shelves and slides it forward, towards the
-// middle of the stage, leaving its slot empty; then onChosen(book) moves on to the clues.
-function Shelf({ books, stageRef, onChosen }) {
-  const [chosen, setChosen] = useState(null); // { index, x, y, scale } while it slides
+// The bookcase of parcels. The chosen one (takenId) has left its slot, leaving a gap; while
+// `leaving`, the shelves dim and then fade away behind it.
+function Shelf({ books, total, takenId, leaving, onChoose }) {
   const rows = [];
   for (let i = 0; i < books.length; i += PER_ROW) rows.push(books.slice(i, i + PER_ROW));
-
-  useEffect(() => {
-    if (!chosen) return undefined;
-    const t = setTimeout(() => onChosen(books[chosen.index]), reducedMotion() ? 150 : SLIDE_MS);
-    return () => clearTimeout(t);
-  }, [chosen]);
-
-  const choose = (index, el) => {
-    if (chosen) return;
-    // How far this parcel is from the middle of the stage, and how much to grow it on the way.
-    const p = el.getBoundingClientRect();
-    const st = stageRef.current.getBoundingClientRect();
-    setChosen({
-      index,
-      x: st.left + st.width / 2 - (p.left + p.width / 2),
-      y: st.top + st.height * 0.42 - (p.top + p.height / 2),
-      scale: Math.min(2.4, (st.height * 0.42) / p.height),
-    });
-  };
-
   return (
-    <div className={`shelf-case ${chosen ? 'dim' : ''}`}>
-      {rows.map((row, r) => (
-        <div className="shelf-row" key={r}>
-          {row.map((book, c) => {
-            const i = r * PER_ROW + c;
-            const isChosen = chosen?.index === i;
-            return (
-              <span className="shelf-slot" key={book.id}>
-                <button
-                  type="button"
-                  className={`shelf-pick ${isChosen ? 'chosen' : ''}`}
-                  aria-label={`Wrapped book ${i + 1}`}
-                  disabled={!!chosen}
-                  style={isChosen ? { '--dx': `${chosen.x}px`, '--dy': `${chosen.y}px`, '--scale': chosen.scale } : undefined}
-                  onClick={(e) => choose(i, e.currentTarget)}
-                >
-                  <MiniParcel i={i} />
-                </button>
-              </span>
-            );
-          })}
-        </div>
-      ))}
-    </div>
+    <m.div
+      className={`blind-stage shelf ${leaving ? 'leaving' : ''}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: leaving ? 0 : 1 }}
+      transition={leaving ? { delay: 0.5, duration: 0.35 } : { duration: 0.25 }}
+    >
+      <div className="shelf-case">
+        {rows.map((row, r) => (
+          <div className="shelf-row" key={r}>
+            {row.map((book, c) => {
+              const i = r * PER_ROW + c;
+              return (
+                <span className="shelf-slot" key={book.id}>
+                  {book.id !== takenId && (
+                    <m.button
+                      type="button"
+                      className="shelf-pick"
+                      layoutId={`parcel-${book.id}`}
+                      transition={{ layout: GLIDE }}
+                      aria-label={`Wrapped book ${i + 1}`}
+                      disabled={leaving}
+                      whileHover={{ y: -4 }}
+                      whileTap={{ scale: 0.92 }}
+                      onClick={() => onChoose(book)}
+                    >
+                      <MiniParcel i={i} />
+                    </m.button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+        <m.div
+          className="shelf-shade"
+          aria-hidden="true"
+          initial={false}
+          animate={{ opacity: leaving ? 1 : 0 }}
+          transition={{ duration: 0.3 }}
+        />
+      </div>
+      <p className="shelf-note">
+        {books.length < total ? `${books.length} of your ${total} unread books, wrapped at random` : 'All your unread books, wrapped'}
+      </p>
+    </m.div>
   );
 }
 
@@ -118,13 +124,23 @@ const Sparkle = ({ className }) => (
   </svg>
 );
 
+// Unwrapping: each half of the paper (side -1 is the left, 1 the right) gives a little tug,
+// then tears away and falls.
+const tear = (side) => ({
+  x: [0, side * 6, side * 120],
+  y: [0, -6, 170],
+  rotate: [0, side * -4, side * 40],
+  opacity: [1, 1, 0],
+  transition: { duration: 0.95, times: [0, 0.18, 1], ease: [0.45, 0, 0.8, 0.5] },
+});
+const WRAPPED = { x: 0, y: 0, rotate: 0, opacity: 1 };
+
 export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const ref = useRef(null);
-  const stageRef = useRef(null);
   const [shelf, setShelf] = useState(() => shelfFrom(books));
   const [shelfRound, setShelfRound] = useState(0);
+  const [showShelf, setShowShelf] = useState(true);
   const [book, setBook] = useState(null); // the parcel you chose; null while at the shelf
-  const [round, setRound] = useState(0);
   const [open, setOpen] = useState(false); // unwrapped?
   const [clues, setClues] = useState(undefined); // undefined while looking, null if none found
 
@@ -144,19 +160,22 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     return () => ctrl.abort();
   }, [book]);
 
-  // Back to the shelf (the parcel goes back in its slot) to choose another.
+  // Once the chosen parcel has come forward, the dimmed shelf behind it goes.
+  useEffect(() => {
+    if (!book || !showShelf) return undefined;
+    const t = setTimeout(() => setShowShelf(false), LEAVE_MS);
+    return () => clearTimeout(t);
+  }, [book, showShelf]);
+
+  // Back to the shelf: the parcel glides back into its gap, so you can choose another.
   const another = () => {
     setOpen(false);
     setBook(null);
-    setShelfRound((r) => r + 1);
+    setShowShelf(true);
   };
   const shuffle = () => {
     setShelf(shelfFrom(books));
     setShelfRound((r) => r + 1);
-  };
-  const chosen = (b) => {
-    setBook(b);
-    setRound((r) => r + 1);
   };
 
   const n = books.length;
@@ -169,95 +188,123 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
       onCancel={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
     >
-      <div className="pick-body">
-        <div className="pick-head">
-          <button type="button" className="pick-close" aria-label="Back to your bookcase" onClick={onClose}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
-          </button>
-          <div>
-            <h2 id="pick-title">Blind date with a book</h2>
-            <p className="pick-sub">
-              {book ? `A surprise from your ${n} unread ${n === 1 ? 'book' : 'books'}` : 'Tap a parcel to choose your date'}
-            </p>
-          </div>
-        </div>
-
-        {!book ? (
-          <div className="blind-stage shelf" ref={stageRef}>
-            <Shelf key={shelfRound} books={shelf} stageRef={stageRef} onChosen={chosen} />
-            <p className="shelf-note">
-              {shelf.length < n ? `${shelf.length} of your ${n} unread books, wrapped at random` : 'All your unread books, wrapped'}
-            </p>
-          </div>
-        ) : (
-        <div className={`blind-stage ${open ? 'open' : ''}`}>
-          <div className="blind-parcel" key={round}>
-            <div className="blind-book" aria-hidden={!open}>
-              <Cover book={book} className="pick-cover" />
-            </div>
-            <div className="blind-paper left" aria-hidden="true" />
-            <div className="blind-paper right" aria-hidden="true" />
-            <div className="blind-twine v" aria-hidden="true" />
-            <div className="blind-twine h" aria-hidden="true" />
-            <svg className="blind-bow" width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
-              <path d="M32 22C20 6 6 8 8 18s16 8 24 4M32 22c12-16 26-14 24-4s-16 8-24 4M32 22l-8 20M32 22l10 19" fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round" />
-              <circle cx="32" cy="22" r="4" fill="#d9c49a" />
-            </svg>
-            <p className="blind-readme" aria-hidden="true">Read me?</p>
-            {open && (
-              <>
-                <Sparkle className="s1" />
-                <Sparkle className="s2" />
-                <Sparkle className="s3" />
-              </>
-            )}
-          </div>
-
-          {open ? (
-            <div className="pick-result blind-result" aria-live="polite">
-              <p className="pick-label">Your next read</p>
-              <p className="pick-title">{book.title}</p>
-              {book.author && <p className="pick-author">{book.author}</p>}
-            </div>
-          ) : (
-            <div className="blind-tag-wrap" key={`tag${round}`}>
-              <div className="blind-tag" aria-live="polite">
-                <p className="blind-tag-head">Clues</p>
-                <Clues clues={clues} />
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <div className="pick-body">
+            <div className="pick-head">
+              <button type="button" className="pick-close" aria-label="Back to your bookcase" onClick={onClose}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+              <div>
+                <h2 id="pick-title">Blind date with a book</h2>
+                <p className="pick-sub">
+                  {book ? `A surprise from your ${n} unread ${n === 1 ? 'book' : 'books'}` : 'Tap a parcel to choose your date'}
+                </p>
               </div>
             </div>
-          )}
-        </div>
-        )}
 
-        <div className="pick-actions">
-          {!book ? (
-            <button type="button" className="ghost" onClick={shuffle} disabled={n <= SHELF}>
-              Shuffle the shelf
-            </button>
-          ) : open ? (
-            <>
-              <button type="button" className="ghost" onClick={another}>
-                Pick again
-              </button>
-              <button type="button" className="pick-open" onClick={() => onOpen(book)}>
-                Open this book
-              </button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="ghost" onClick={another} disabled={n < 2}>
-                Choose another
-              </button>
-              <button type="button" className="pick-open" onClick={() => setOpen(true)}>
-                Unwrap it
-              </button>
-            </>
-          )}
-        </div>
-      </div>
+            <div className="blind-scene">
+              {showShelf && (
+                <Shelf key={shelfRound} books={shelf} total={n} takenId={book?.id} leaving={!!book} onChoose={setBook} />
+              )}
+
+              {book && (
+                <div className={`blind-stage ${open ? 'open' : ''}`}>
+                  <m.div
+                    className="blind-parcel"
+                    layoutId={`parcel-${book.id}`}
+                    initial={false}
+                    animate={open ? { rotate: 0, scale: [1, 1.06, 1] } : { rotate: -3, scale: 1 }}
+                    transition={{
+                      layout: GLIDE,
+                      rotate: { type: 'spring', bounce: 0.45, duration: 0.7 },
+                      scale: { delay: 0.45, duration: 0.55 },
+                    }}
+                  >
+                    <div className="blind-book" aria-hidden={!open}>
+                      <Cover book={book} className="pick-cover" />
+                    </div>
+                    <m.div className="blind-paper left" aria-hidden="true" initial={false} animate={open ? tear(-1) : WRAPPED} />
+                    <m.div className="blind-paper right" aria-hidden="true" initial={false} animate={open ? tear(1) : WRAPPED} />
+                    <div className="blind-twine v" aria-hidden="true" />
+                    <div className="blind-twine h" aria-hidden="true" />
+                    <m.svg
+                      className="blind-bow"
+                      width="64"
+                      height="44"
+                      viewBox="0 0 64 44"
+                      aria-hidden="true"
+                      initial={false}
+                      animate={open ? { y: -46, rotate: 28, opacity: 0 } : WRAPPED}
+                      transition={{ type: 'spring', bounce: 0.3, duration: 0.6, opacity: { delay: 0.15, duration: 0.3 } }}
+                    >
+                      <path d="M32 22C20 6 6 8 8 18s16 8 24 4M32 22c12-16 26-14 24-4s-16 8-24 4M32 22l-8 20M32 22l10 19" fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round" />
+                      <circle cx="32" cy="22" r="4" fill="#d9c49a" />
+                    </m.svg>
+                    <p className="blind-readme" aria-hidden="true">Read me?</p>
+                    {open && (
+                      <>
+                        <Sparkle className="s1" />
+                        <Sparkle className="s2" />
+                        <Sparkle className="s3" />
+                      </>
+                    )}
+                  </m.div>
+
+                  {open ? (
+                    <div className="pick-result blind-result" aria-live="polite">
+                      <p className="pick-label">Your next read</p>
+                      <p className="pick-title">{book.title}</p>
+                      {book.author && <p className="pick-author">{book.author}</p>}
+                    </div>
+                  ) : (
+                    // The tag swings in once the parcel has landed.
+                    <m.div
+                      className="blind-tag-wrap"
+                      initial={{ opacity: 0, y: -18, rotate: 7 }}
+                      animate={{ opacity: 1, y: 0, rotate: 0 }}
+                      transition={{ type: 'spring', bounce: 0.4, duration: 0.7, delay: 0.55 }}
+                    >
+                      <div className="blind-tag" aria-live="polite">
+                        <p className="blind-tag-head">Clues</p>
+                        <Clues clues={clues} />
+                      </div>
+                    </m.div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="pick-actions">
+              {!book ? (
+                <button type="button" className="ghost" onClick={shuffle} disabled={n <= SHELF}>
+                  Shuffle the shelf
+                </button>
+              ) : open ? (
+                <>
+                  <button type="button" className="ghost" onClick={another}>
+                    Pick again
+                  </button>
+                  <button type="button" className="pick-open" onClick={() => onOpen(book)}>
+                    Open this book
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="ghost" onClick={another} disabled={n < 2}>
+                    Choose another
+                  </button>
+                  <button type="button" className="pick-open" onClick={() => setOpen(true)}>
+                    Unwrap it
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </MotionConfig>
+      </LazyMotion>
     </dialog>
   );
 }
