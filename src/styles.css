@@ -949,7 +949,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* The tag of clues, tied on with a bit of twine. */
 /* Same for the tag: the shadow sits on an untilted wrapper, the tilt on the tag inside it. */
 .blind-tag-wrap {
-  flex: none; width: min(320px, 100%); margin-top: -22px; margin-left: 24px;
+  flex: none; width: min(320px, 100%); margin-top: -22px;
   filter: drop-shadow(0 10px 14px rgba(60, 40, 15, 0.35));
 }
 .blind-tag {
