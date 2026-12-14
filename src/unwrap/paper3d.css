@@ -1,0 +1,80 @@
+/* Unwrap style "Paper 3D" (src/unwrap/paper3d.jsx). Pure CSS 3D: the parcel is a box tilted a
+   little towards you, the wrapping folds round its edges, and the paper is cut into thin bands so
+   it can bend. Keep opacity, filter and clip-path off anything that has 3D children: they flatten it. */
+
+.p3-box {
+  --p3-depth: 14px;
+  --p3-kraft: #b98b5a;
+  --p3-inside: #dcc49c; /* the paler inside of the paper */
+  /* Paper grain: fine brown speckle, drawn by the browser from a tiny SVG noise filter. */
+  --p3-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .55 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --p3-paper: var(--p3-grain), linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.06)), var(--p3-kraft);
+  position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(10deg) rotateY(-16deg);
+}
+
+/* The book's page edges, along the right and along the bottom. */
+.p3-pages { position: absolute; background: #efe5cf; }
+.p3-pages.right {
+  top: 2px; bottom: 2px; left: calc(100% - 2px); width: var(--p3-depth);
+  transform-origin: left center; transform: rotateY(90deg);
+  background: repeating-linear-gradient(90deg, #f6efdf 0 1px, #ddd0b4 1px 2px);
+}
+.p3-pages.bottom {
+  left: 2px; right: 2px; top: calc(100% - 2px); height: var(--p3-depth);
+  transform-origin: top center; transform: rotateX(-90deg);
+  background: repeating-linear-gradient(180deg, #f6efdf 0 1px, #ddd0b4 1px 2px);
+}
+
+/* The wrapping sits just in front of the book. */
+.p3-wrap { position: absolute; inset: -3px; transform-style: preserve-3d; transform: translateZ(1px); }
+.p3-ribbon { position: absolute; inset: 0; transform-style: preserve-3d; transform: translateZ(2.5px); }
+
+/* Paper folded round the right and bottom edges, a shade darker as it turns away from the light. */
+.p3-edge { position: absolute; background: var(--p3-grain), linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.18)), var(--p3-kraft); }
+.p3-edge.right { top: 0; bottom: 0; left: 100%; width: calc(var(--p3-depth) + 3px); transform-origin: left center; transform: rotateY(90deg); }
+.p3-edge.bottom {
+  left: 0; right: 0; top: 100%; height: calc(var(--p3-depth) + 3px); transform-origin: top center; transform: rotateX(-90deg);
+  background: var(--p3-grain), linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.1)), var(--p3-kraft);
+}
+.p3-edge-twine {
+  position: absolute; left: 0; right: 0; top: 36%; height: 4px;
+  background: repeating-linear-gradient(90deg, #efe2c4 0 5px, #d9c49a 5px 9px);
+}
+
+/* A band of paper: two faces, the kraft outside and the paler inside, each hidden from behind. */
+.p3-face { position: absolute; inset: 0 -0.5px; backface-visibility: hidden; }
+.p3-face.front { background: var(--p3-paper); }
+
+/* The two halves, each five bands wide, hinged one off the next from the outer edge inwards. */
+.p3-half { position: absolute; top: 0; bottom: 0; width: calc(41% + 4px); transform-style: preserve-3d; }
+.p3-half.left { left: 0; }
+.p3-half.right { right: 0; }
+.p3-band { position: absolute; top: 0; bottom: 0; width: 100%; transform-style: preserve-3d; }
+.p3-band .p3-face.back { transform: rotateY(180deg); background: var(--p3-inside); }
+.p3-half.left .p3-band { left: 100%; transform-origin: 0 50%; }
+.p3-half.left > .p3-band { left: 0; width: 20%; }
+.p3-half.right .p3-band { right: 100%; transform-origin: 100% 50%; }
+.p3-half.right > .p3-band { right: 0; width: 20%; }
+/* The torn edges: ragged, with the paler fibres of the paper's core showing along them. */
+.p3-half.left .b4 > .p3-face {
+  clip-path: polygon(0 0, 100% 0, 86% 6%, 100% 12%, 82% 19%, 97% 26%, 84% 33%, 100% 40%, 85% 47%, 98% 54%, 83% 61%, 100% 68%, 86% 75%, 97% 82%, 82% 89%, 100% 95%, 90% 100%, 0 100%);
+}
+.p3-half.left .b4 > .p3-face.front { background: linear-gradient(270deg, #e6d2ae 0 4px, transparent 9px), var(--p3-paper); }
+.p3-half.right .b4 > .p3-face {
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%, 16% 94%, 2% 88%, 17% 81%, 0 74%, 15% 67%, 3% 60%, 18% 53%, 0 46%, 16% 39%, 2% 32%, 17% 25%, 0 18%, 14% 11%, 2% 5%);
+}
+.p3-half.right .b4 > .p3-face.front { background: linear-gradient(90deg, #e6d2ae 0 4px, transparent 9px), var(--p3-paper); }
+
+/* The tear strip, ten bands tall, hinged one above the next from the bottom up, so it rolls as
+   it peels. Its sides are ragged, like the halves' edges. */
+.p3-strip { position: absolute; top: 0; bottom: 0; left: 37%; width: 26%; transform-style: preserve-3d; transform: translateZ(0.6px); }
+.p3-seg { position: absolute; left: 0; right: 0; bottom: 100%; height: 100%; transform-origin: 50% 100%; transform-style: preserve-3d; }
+.p3-strip > .p3-seg { bottom: 0; height: 10%; }
+.p3-seg .p3-face { inset: -0.5px 0; clip-path: polygon(3% 0, 97% 0, 100% 35%, 93% 70%, 97% 100%, 3% 100%, 7% 70%, 0 35%); }
+.p3-seg .p3-face.back { transform: rotateX(180deg); background: linear-gradient(90deg, #ead8b6, var(--p3-inside) 30% 70%, #ead8b6); }
+
+/* Once it's unwrapped, the paper's gone. */
+.blind-parcel.done :is(.p3-wrap, .p3-ribbon) { display: none; }
+/* The strip's bands are stacked top to bottom, so they can't each carry the sheet's top-to-bottom
+   shading (it would show as stripes): plain grain and kraft instead. */
+.p3-seg .p3-face.front { background: var(--p3-grain), var(--p3-kraft); }

@@ -1048,3 +1048,13 @@ button:disabled { opacity: 0.5; cursor: default; }
 .blind-stage > :first-child { margin-top: auto; }
 .blind-stage > :last-child { margin-bottom: auto; }
 .blind-none { margin: 0; font-size: 21px; line-height: 1.2; }
+
+/* The unwrap lab (unwrap-lab branch only): switch how the parcel unwraps, to compare. */
+.unwrap-lab {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+  margin-top: 6px; padding: 6px; border: 1px dashed var(--line); border-radius: 12px;
+}
+.unwrap-lab-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
+.unwrap-lab button { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink, #1f2a28); font-size: 13px; font-weight: 500; }
+.unwrap-lab button[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
+.unwrap-lab .unwrap-lab-again:disabled { opacity: 0.45; }
