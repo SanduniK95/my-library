@@ -271,7 +271,7 @@ export function makeString(els) {
       Object.assign(grab, { on: true, x: t0[0], y: t0[1], z: t0[2] });
       let mode = pointer ? 'finger' : 'auto';
       let dir = [0.72, 0.6]; // the way it's pulled, if you just tap
-      let speed = 230;
+      let speed = 330;
       let since = 0; // seconds since letting go
       let leaving = false; // when it started to fade
       let last = null;
@@ -291,7 +291,7 @@ export function makeString(els) {
             const s = Math.hypot(vx, vy);
             if (s > 30) {
               dir = [vx / s, vy / s];
-              speed = Math.min(480, Math.max(220, s));
+              speed = Math.min(600, Math.max(320, s));
             }
             last = { x, y, t: now };
           }
@@ -322,16 +322,16 @@ export function makeString(els) {
         prevT = now;
         if (mode === 'auto') {
           since += dt;
-          speed += 480 * dt;
+          speed += 800 * dt;
           grab.x += dir[0] * speed * dt;
           grab.y += dir[1] * speed * dt;
-          grab.z = Math.min(60, grab.z + 110 * dt);
+          grab.z = Math.min(60, grab.z + 160 * dt);
         }
         for (let s = 0; s < Math.round(dt / STEP); s++) step(STEP);
         // Gone once it's clear of the parcel (or, as a safety net, after a couple of seconds):
         // then it fades away as it goes.
-        if (mode === 'auto' && released && !leaving && (clear() || since > 1.2)) leaving = since;
-        const fade = leaving === false ? 0 : Math.min(1, (since - leaving) / 0.3);
+        if (mode === 'auto' && released && !leaving && (clear() || since > 0.78)) leaving = since;
+        const fade = leaving === false ? 0 : Math.min(1, (since - leaving) / 0.22);
         draw(1 - fade);
         if (fade >= 1) {
           off();
