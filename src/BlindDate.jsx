@@ -9,8 +9,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domMax, m, useAnimate, useReducedMotion } from 'motion/react';
-import { Cover } from './Book.jsx';
 import { findClues } from './clues.js';
+import * as wrapping from './unwrap/three.jsx';
+import { cordIn } from './unwrap/string.jsx';
 
 const SHELF = 12; // parcels on the shelf: 3 rows of 4
 const PER_ROW = 4;
@@ -126,41 +127,8 @@ const Sparkle = ({ className }) => (
 
 // Unwrapping, like the real thing, in two steps you can do with a finger (or the Unwrap it button):
 //  1. Pull the ribbon: the bow comes undone and the twine slips off.
-//  2. Tear it open: a strip tears down the middle, then the two halves swing open and fall away.
-// Each is a Motion sequence of [element, keyframes, options], with `at` in seconds from its start.
-const UNTIE = [
-  ['.blind-readme, .blind-hint', { opacity: 0 }, { duration: 0.2, at: 0 }],
-  // The tail is pulled: the knot slides that way while the loops unravel.
-  ['.blind-bow', { x: 16, y: 10 }, { duration: 0.25, at: 0, ease: 'easeOut' }],
-  ['.bow-loop.l', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.05, ease: 'easeIn' }],
-  ['.bow-loop.r', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.12, ease: 'easeIn' }],
-  ['.bow-tail', { strokeDashoffset: 1 }, { duration: 0.25, at: 0.22, ease: 'easeIn' }],
-  ['.bow-knot', { opacity: 0 }, { duration: 0.2, at: 0.2 }],
-  ['.blind-bow', { x: 90, y: 70, rotate: 35, opacity: 0 }, { duration: 0.35, at: 0.32, ease: 'easeIn' }],
-  // The twine goes slack and slips off: across to the right, and down off the bottom.
-  ['.blind-twine.h', { x: ['0%', '-3%', '115%'], rotate: [0, 2, 6], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.3, ease: 'easeIn' }],
-  ['.blind-twine.v', { y: ['0%', '-2%', '110%'], rotate: [0, -2, -5], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.38, ease: 'easeIn' }],
-];
-const RIP = { duration: 0.85, at: 0, times: [0, 0.25, 0.42, 1], ease: 'easeInOut' }; // a catch near the top, then the rest
-const OPEN_AT = 0.95; // the halves swing open…
-const FALL_AT = 1.2; // …and drop away
-const REVEAL_MS = 1250; // when the book counts as unwrapped (title, sparkles)
-const TEAR = [
-  // The sheet's sheen goes, so the pieces read as separate bits of paper.
-  ['.blind-sheen', { opacity: 0 }, { duration: 0.25, at: 0 }],
-  // A strip rips down the middle. The rolled-up strip rides along the tear, then drops off the bottom.
-  ['.blind-strip', { clipPath: ['inset(0% 0% 0% 0%)', 'inset(16% 0% 0% 0%)', 'inset(16% 0% 0% 0%)', 'inset(100% 0% 0% 0%)'] }, RIP],
-  ['.blind-curl', { top: ['0%', '16%', '16%', '100%'], opacity: [0, 1, 1, 1] }, RIP],
-  ['.blind-curl', { y: 160, rotate: 30, opacity: 0 }, { duration: 0.45, at: 0.85, ease: 'easeIn' }],
-  // The halves swing open from their outer edges, then fall with a little spin.
-  ['.blind-paper.left', { rotateY: -72 }, { duration: 0.32, at: OPEN_AT, ease: 'easeOut' }],
-  ['.blind-paper.right', { rotateY: 72 }, { duration: 0.32, at: OPEN_AT + 0.04, ease: 'easeOut' }],
-  ['.blind-paper.left', { y: 240, rotateZ: -22, opacity: 0 }, { duration: 0.55, at: FALL_AT, ease: 'easeIn' }],
-  ['.blind-paper.right', { y: 260, rotateZ: 18, opacity: 0 }, { duration: 0.55, at: FALL_AT + 0.05, ease: 'easeIn' }],
-  // The cover catches the light and settles.
-  ['.blind-gleam', { x: ['-130%', '130%'] }, { duration: 0.7, at: 1.15, ease: 'easeInOut' }],
-  ['.blind-book', { scale: [1, 1.05, 1] }, { duration: 0.5, at: 1.25, ease: 'easeOut' }],
-];
+//  2. Tear it open: the paper tears and falls away.
+// How it looks is up to the unwrap style (src/unwrap): the unwrap lab lets you switch between them.
 const SKIP_SPEED = 20; // a tap while unwrapping plays the rest this much faster
 const FADE_OUT = (what) => [[what, { opacity: 0 }, { duration: 0.2 }]]; // for "reduce motion"
 
@@ -198,6 +166,10 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const [book, setBook] = useState(null); // the parcel you chose; null while at the shelf
   // wrapped → untying → untied → tearing → open (the book is out) → done (the paper has fallen away)
   const [phase, setPhase] = useState('wrapped');
+  // three.js starts downloading now, while you choose from the shelf.
+  useEffect(() => {
+    wrapping.preload();
+  }, []);
   const open = phase === 'open' || phase === 'done';
   const busy = phase === 'untying' || phase === 'tearing';
   const [scope, animate] = useAnimate();
@@ -248,17 +220,31 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     if (!force) skipping.current = false;
     setPhase('tearing');
     navigator.vibrate?.([18, 40, 26]);
-    if (reduced) play(FADE_OUT('.blind-paper, .blind-strip, .blind-sheen, .blind-curl, .blind-hint'), () => setPhase('done'));
-    else play(TEAR, () => setPhase('done'), REVEAL_MS);
+    if (reduced) play(FADE_OUT(wrapping.FADE_TEAR), () => setPhase('done'));
+    else play(wrapping.TEAR, () => setPhase('done'), wrapping.REVEAL_MS);
   };
 
-  const untie = (andTear = false) => {
+  // Pulling the ribbon. The string is simulated: with a finger on it (pointer), its tail follows
+  // your finger until you let go; otherwise it pulls itself. Anything else the style does as the
+  // string comes off (wrapping.UNTIE) plays alongside.
+  const untie = (andTear = false, pointer = null) => {
     if (phase !== 'wrapped') return;
     skipping.current = false;
     setPhase('untying');
-    play(reduced ? FADE_OUT('.blind-bow, .blind-twine, .blind-readme, .blind-hint') : UNTIE, () =>
-      andTear ? tear(true) : setPhase('untied')
-    );
+    const next = () => (andTear ? tear(true) : setPhase('untied'));
+    const string = cordIn(scope.current);
+    if (reduced || !string) {
+      play(FADE_OUT(wrapping.FADE_UNTIE), next);
+      return;
+    }
+    const controls = animate(wrapping.UNTIE);
+    const run = { controls, timer: null, string };
+    running.current = run;
+    Promise.all([controls, string.pull(pointer)]).then(() => {
+      if (running.current !== run) return;
+      running.current = null;
+      next();
+    });
   };
 
   // A tap while it's unwrapping skips to the end of that step.
@@ -268,10 +254,15 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     if (!r) return;
     clearTimeout(r.timer);
     r.controls.speed = SKIP_SPEED; // race through the rest
+    r.string?.skip(); // and the string just goes
   };
 
   const unwrap = () => (phase === 'wrapped' ? untie(true) : tear());
-  const pullRibbon = useFlick(() => untie());
+  // A finger on the bow takes hold of the string's tail (Enter or Space just pulls it).
+  const pullRibbon = {
+    onPointerDown: (e) => untie(false, e),
+    onClick: (e) => e.detail === 0 && untie(),
+  };
   const tearIt = useFlick(() => tear());
 
   // Back to the shelf: the parcel glides back into its gap, so you can choose another.
@@ -331,28 +322,7 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
                     transition={{ layout: GLIDE, rotate: { type: 'spring', bounce: 0.45, duration: 0.7 } }}
                     onPointerDownCapture={busy || phase === 'open' ? skip : undefined}
                   >
-                    <div className="blind-book" aria-hidden={!open}>
-                      <Cover book={book} className="pick-cover" />
-                      <span className="blind-gleam" aria-hidden="true" />
-                    </div>
-                    <div className="blind-paper left" aria-hidden="true" />
-                    <div className="blind-paper right" aria-hidden="true" />
-                    <div className="blind-strip" aria-hidden="true" />
-                    <div className="blind-sheen" aria-hidden="true" />
-                    <div className="blind-curl-track" aria-hidden="true">
-                      <span className="blind-curl" />
-                    </div>
-                    <div className="blind-twine v" aria-hidden="true" />
-                    <div className="blind-twine h" aria-hidden="true" />
-                    <svg className="blind-bow" width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
-                      <g fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round">
-                        <path className="bow-loop l" pathLength="1" d="M32 22C20 6 6 8 8 18s16 8 24 4" />
-                        <path className="bow-loop r" pathLength="1" d="M32 22c12-16 26-14 24-4s-16 8-24 4" />
-                        <path className="bow-tail" pathLength="1" d="M32 22l-8 20M32 22l10 19" />
-                      </g>
-                      <circle className="bow-knot" cx="32" cy="22" r="4" fill="#d9c49a" />
-                    </svg>
-                    <p className="blind-readme" aria-hidden="true">Read me?</p>
+                    <wrapping.Paper book={book} open={open} />
                     {phase === 'wrapped' && (
                       <>
                         <button type="button" className="blind-grab pull" aria-label="Pull the ribbon" {...pullRibbon} />
