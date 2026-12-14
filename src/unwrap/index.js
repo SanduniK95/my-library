@@ -3,10 +3,12 @@
 // unwrap-lab branch; the one we choose goes to main on its own.
 import * as classic from './classic.jsx';
 import * as paper3d from './paper3d.jsx';
+import * as webgl from './webgl.jsx';
 
 export const STYLES = [
   { key: 'classic', name: 'Today', ...classic },
   { key: 'paper3d', name: 'Paper 3D', ...paper3d },
+  { key: 'webgl', name: 'WebGL peel', ...webgl },
 ];
 
 const KEY = 'unwrapStyle';

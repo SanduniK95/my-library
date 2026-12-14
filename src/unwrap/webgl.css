@@ -1,0 +1,14 @@
+/* Unwrap style "WebGL peel" (src/unwrap/webgl.jsx). The canvas covers the parcel plus the
+   paper's 3px overhang; once tearing starts it grows, so the falling paper has room to fall
+   (the stage hides anything outside it). Kept small before then so it can't make the stage scroll. */
+.glp-canvas { position: absolute; left: -3%; top: -2%; width: 106%; height: 104%; pointer-events: none; }
+.blind-parcel:is(.tearing, .open) .glp-canvas { left: -60%; top: -30%; width: 220%; height: 250%; }
+.blind-parcel.done .glp-canvas { display: none; }
+
+/* The dials Motion turns (their opacity, 0 → 1); the canvas reads them every frame. */
+.glp-dials { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.glp-dial { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* Without WebGL: plain paper that fades away. */
+.glp-fallback { position: absolute; inset: -3px; border-radius: 4px; background: #b98b5a; }
+.blind-parcel.done .glp-fallback { display: none; }
