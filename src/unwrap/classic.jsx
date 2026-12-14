@@ -9,7 +9,7 @@
 import { Cover } from '../Book.jsx';
 import { Ribbon } from './string.jsx';
 
-// The string and bow, and how they come undone, are shared by every style (string.jsx).
+// The string and bow are shared by every style (string.jsx; it's simulated, in string-sim.js).
 export { Ribbon, UNTIE, FADE_UNTIE } from './string.jsx';
 
 // The book itself, with the gleam that sweeps across it once it's out.

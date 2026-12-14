@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domMax, m, useAnimate, useReducedMotion } from 'motion/react';
 import { findClues } from './clues.js';
 import { STYLES, savedStyle, saveStyle } from './unwrap/index.js';
+import { cordIn } from './unwrap/string.jsx';
 
 const SHELF = 12; // parcels on the shelf: 3 rows of 4
 const PER_ROW = 4;
@@ -226,13 +227,27 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     else play(style.TEAR, () => setPhase('done'), style.REVEAL_MS);
   };
 
-  const untie = (andTear = false) => {
+  // Pulling the ribbon. The string is simulated: with a finger on it (pointer), its tail follows
+  // your finger until you let go; otherwise it pulls itself. Anything else the style does as the
+  // string comes off (style.UNTIE) plays alongside.
+  const untie = (andTear = false, pointer = null) => {
     if (phase !== 'wrapped') return;
     skipping.current = false;
     setPhase('untying');
-    play(reduced ? FADE_OUT(style.FADE_UNTIE) : style.UNTIE, () =>
-      andTear ? tear(true) : setPhase('untied')
-    );
+    const next = () => (andTear ? tear(true) : setPhase('untied'));
+    const string = cordIn(scope.current);
+    if (reduced || !string) {
+      play(FADE_OUT(style.FADE_UNTIE), next);
+      return;
+    }
+    const controls = animate(style.UNTIE);
+    const run = { controls, timer: null, string };
+    running.current = run;
+    Promise.all([controls, string.pull(pointer)]).then(() => {
+      if (running.current !== run) return;
+      running.current = null;
+      next();
+    });
   };
 
   // A tap while it's unwrapping skips to the end of that step.
@@ -242,10 +257,15 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     if (!r) return;
     clearTimeout(r.timer);
     r.controls.speed = SKIP_SPEED; // race through the rest
+    r.string?.skip(); // and the string just goes
   };
 
   const unwrap = () => (phase === 'wrapped' ? untie(true) : tear());
-  const pullRibbon = useFlick(() => untie());
+  // A finger on the bow takes hold of the string's tail (Enter or Space just pulls it).
+  const pullRibbon = {
+    onPointerDown: (e) => untie(false, e),
+    onClick: (e) => e.detail === 0 && untie(),
+  };
   const tearIt = useFlick(() => tear());
 
   // Back to the shelf: the parcel glides back into its gap, so you can choose another.
