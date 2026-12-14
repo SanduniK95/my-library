@@ -6,11 +6,14 @@ export { expect };
 
 // Each test: an empty browser, signed out, with no way to reach the internet. Only the app itself
 // (localhost) loads, so no request ever reaches Firebase, Google Books, Open Library or Gemini.
+// The app's Firebase part (its cloud-….js file) isn't loaded either, so it starts signed out at
+// once instead of waiting on Firebase; signing in is tested in src/library.test.js.
 export const test = base.extend({
   page: async ({ page }, use) => {
     await page.route('**/*', (route) => {
-      const { hostname } = new URL(route.request().url());
-      return hostname === 'localhost' || hostname === '127.0.0.1' ? route.continue() : route.abort();
+      const { hostname, pathname } = new URL(route.request().url());
+      const local = hostname === 'localhost' || hostname === '127.0.0.1';
+      return local && !/\/assets\/cloud-[^/]*\.js$/.test(pathname) ? route.continue() : route.abort();
     });
     await use(page);
   },

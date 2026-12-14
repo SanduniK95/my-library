@@ -35,7 +35,8 @@ const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'r
 const OPTIONAL = ['series', 'seriesNumber'];
 const BATCH_SIZE = 100; // covers make documents ~30 KB; keep each request well under Firestore's limit
 
-const clean = (book) => {
+// A book as it's stored online: only these fields (not its id, which is the document's name).
+export const clean = (book) => {
   const out = {};
   for (const f of FIELDS) if (book[f] !== undefined) out[f] = book[f];
   for (const f of OPTIONAL) if (out[f] === '') delete out[f];
@@ -43,11 +44,27 @@ const clean = (book) => {
 };
 
 // For a change to a book: an emptied series is removed from it.
-const cleanPatch = (patch) => {
+export const cleanPatch = (patch) => {
   const out = clean(patch);
   for (const f of OPTIONAL) if (patch[f] === '') out[f] = deleteField();
   return out;
 };
+
+// A stored book as the app uses it: anything missing filled in, anything odd made safe.
+export const fromDoc = (id, data) => ({
+  id,
+  title: data.title || '',
+  author: data.author || '',
+  // Left out when empty, as when they're saved.
+  ...(data.series ? { series: String(data.series) } : {}),
+  ...(data.seriesNumber ? { seriesNumber: String(data.seriesNumber) } : {}),
+  ...(Array.isArray(data.clues) && data.cluesFor ? { clues: data.clues.map(String), cluesFor: String(data.cluesFor) } : {}),
+  cover: data.cover || '',
+  isbn: data.isbn || '',
+  read: !!data.read,
+  list: data.list === 'wishlist' ? 'wishlist' : 'library',
+  addedAt: Number(data.addedAt) || 0,
+});
 
 export function createCloud(config) {
   const app = initializeApp(config);
@@ -97,23 +114,7 @@ export function createCloud(config) {
         { includeMetadataChanges: true },
         (snap) =>
           onBooks(
-            snap.docs.map((d) => {
-              const data = d.data();
-              return {
-                id: d.id,
-                title: data.title || '',
-                author: data.author || '',
-                // Left out when empty, as when they're saved.
-                ...(data.series ? { series: String(data.series) } : {}),
-                ...(data.seriesNumber ? { seriesNumber: String(data.seriesNumber) } : {}),
-                ...(Array.isArray(data.clues) && data.cluesFor ? { clues: data.clues.map(String), cluesFor: String(data.cluesFor) } : {}),
-                cover: data.cover || '',
-                isbn: data.isbn || '',
-                read: !!data.read,
-                list: data.list === 'wishlist' ? 'wishlist' : 'library',
-                addedAt: Number(data.addedAt) || 0,
-              };
-            }),
+            snap.docs.map((d) => fromDoc(d.id, d.data())),
             { pending: snap.metadata.hasPendingWrites, fromCache: snap.metadata.fromCache }
           ),
         onError
