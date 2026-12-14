@@ -1,0 +1,13 @@
+/* Unwrap style "three.js" (src/unwrap/three.jsx). Like the WebGL peel: the canvas covers the
+   parcel and the paper's overhang, and grows once tearing starts so the paper has room to fall. */
+.t3-canvas { position: absolute; left: -3%; top: -2%; width: 106%; height: 104%; pointer-events: none; opacity: 0; }
+.t3-canvas.ready { opacity: 1; }
+.blind-parcel:is(.tearing, .open) .t3-canvas { left: -60%; top: -30%; width: 220%; height: 250%; }
+.blind-parcel.done .t3-canvas { display: none; }
+
+.t3-dials { position: absolute; width: 0; height: 0; overflow: hidden; visibility: hidden; }
+.t3-dial { position: absolute; width: 1px; height: 1px; opacity: 0; }
+
+/* Until three.js has loaded (or if it can't run): plain paper. */
+.t3-fallback { position: absolute; inset: -3px; border-radius: 4px; background: #b98b5a; }
+.blind-parcel.done .t3-fallback { display: none; }
