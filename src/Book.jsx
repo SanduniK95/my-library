@@ -1,5 +1,6 @@
-// Drawn cover colours for books without an uploaded image: [background, text].
-const PALETTE = [
+// Drawn cover colours for books without an uploaded image: [background, text]. Each pair is
+// readable for small text (contrast of at least 4.5 to 1); Book.test.js checks it.
+export const PALETTE = [
   ['#e7dcc7', '#2d2a24'],
   ['#8c2f39', '#fbe9eb'],
   ['#f2b84b', '#3b2605'],
@@ -7,7 +8,7 @@ const PALETTE = [
   ['#efe7da', '#5a1e28'],
   ['#c43b2f', '#fff1ee'],
   ['#1e3a5f', '#e6eef8'],
-  ['#d97706', '#fff7ed'],
+  ['#b45309', '#fff7ed'],
   ['#e9d5b5', '#5a3d14'],
   ['#3b3b44', '#f1f1f4'],
   ['#f5f0e6', '#0f766e'],
@@ -38,20 +39,23 @@ export function Cover({ book, className = '' }) {
   }
   return (
     <div className={`cover drawn ${className}`} style={{ background: bg, color: fg }}>
-      <span className="cover-title">{book.title || 'Untitled'}</span>
+      <span className="cover-title">{book.title || 'Untitled'}</span>{' '}
       <span className="cover-author">{book.author}</span>
     </div>
   );
 }
 
 export default function Book({ book, onOpen, onToggleRead, showBookmark }) {
-  const label =
-    `${book.title}${book.author ? ` by ${book.author}` : ''}` +
-    (book.series ? `, ${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}` : '');
+  // What a screen reader says for the book is what's written on its cover (so it's also what you'd
+  // say to voice control), then the series. A cover that's a picture has no words on it, so the
+  // title and author are said instead.
+  const series = book.series ? `, ${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}` : '';
+  const unseen = (book.cover ? `${book.title || 'Untitled'}${book.author ? `, ${book.author}` : ''}` : '') + series;
   return (
     <div className="book">
-      <button type="button" className="book-face" onClick={() => onOpen(book)} aria-label={`Open ${label}`}>
+      <button type="button" className="book-face" onClick={() => onOpen(book)}>
         <Cover book={book} />
+        {unseen && <span className="sr-only">{unseen}</span>}
       </button>
       {showBookmark && (
         <button

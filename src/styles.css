@@ -223,7 +223,7 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
   max-height: calc(1.15em * 6); overflow: hidden;
 }
 
-.cover-author { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.cover-author { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* Read bookmark: a 44px-wide hit area with the ribbon inside. */
 .bookmark {
@@ -291,7 +291,7 @@ h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; le
 .series-number { flex: 0 0 84px; min-width: 0; }
 .series-row input { width: 100%; min-width: 0; box-sizing: border-box; }
 .series-number input:disabled { background: #f3efe6; }
-.optional { font-style: normal; font-weight: 400; color: #7b8683; }
+.optional { font-style: normal; font-weight: 400; color: var(--muted); }
 .url-row { display: flex; gap: 8px; }
 .url-row input { flex: 1; min-width: 0; }
 .error { margin: 0; color: #9f1239; font-size: 13px; }
