@@ -3,13 +3,15 @@
 // The cord is a line of points kept at fixed distances from their neighbours (and loosely from
 // the ones two along, so it holds a curve a little, like real twine), pulled by gravity and kept
 // out of the parcel, which is a solid box. It runs, in one piece:
-//   tail A → knot → left loop → knot → down the front, under, up the back, over the top → knot →
+//   tail A → knot → left loop → knot → up the front, over the top, down the back, under → knot →
 //   across the front, round the right side, across the back, round the left side → knot →
 //   right loop → knot → tail B
 // "knot" is a ring the cord passes through. While tied, the first four passes are held in the
 // ring; the last one lets the cord slide, so pulling tail B feeds the right loop through it and
 // the loop shrinks. Once that loop is gone the knot gives (the ring lets go of everything) and
-// the string is just a loose loop round the box, which your pull drags round and off.
+// the cord runs round the parcel along its own path and out through the knot towards your pull,
+// the way a taut string does: every bit of it follows the bit in front. Only what's already out
+// of the knot moves freely.
 //
 // Units are the parcel's own: x 0–100 across, y 0–150 down, z towards you, the front face at
 // z = 0 and the back at z = -DEPTH. It's drawn from the front, so the cord behind the parcel
@@ -62,10 +64,12 @@ function tiedPath() {
   // the left loop
   go([v(55.5, 45.4, 1.9), v(48, 46.4, 1.9), v(49, 51.8, 1.9)], [v(50, 57, 1.9), v(57.7, 56.2, 1.9), kn(1.6)]);
   knots.push(pts.length - 1);
-  // round lengthwise: down the front, under, up the back, over the top, down to the knot
+  // round lengthwise: up the front, over the top, down the back, under, up to the knot. (The short
+  // top length first: when the string runs out, the end passes through there quickly, and the long
+  // bottom length stays joined to the knot until it's pulled through.)
   const f = R;
   const b = -DEPTH - R;
-  go([v(62, 150, f)], [v(62, 150 + R, 0)], [v(62, 150 + R, -DEPTH)], [v(62, 150, b)], [v(62, 0, b)], [v(62, -R, -DEPTH)], [v(62, -R, 0)], [v(62, 0, f)]);
+  go([v(62, 0, f)], [v(62, -R, 0)], [v(62, -R, -DEPTH)], [v(62, 0, b)], [v(62, 150, b)], [v(62, 150 + R, -DEPTH)], [v(62, 150 + R, 0)], [v(62, 150, f)]);
   knot(f);
   // round widthwise: right across the front, round the right side, across the back, round the left
   go([v(100, 54, f)], [v(100 + R, 54, 0)], [v(100 + R, 54, -DEPTH)], [v(100, 54, b)], [v(0, 54, b)], [v(-R, 54, -DEPTH)], [v(-R, 54, 0)], [v(0, 54, f)]);
@@ -92,6 +96,18 @@ export function makeString(els) {
   const d = (a, b) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
   for (let i = 0; i < n - 1; i++) rest[i] = d(i, i + 1);
   for (let i = 0; i < n - 2; i++) rest2[i] = d(i, i + 2);
+  // How far along the cord itself each point is: the twists are drawn from this, so they move
+  // with the cord as it slides.
+  const mat = new Float32Array(n);
+  for (let i = 1; i < n; i++) mat[i] = mat[i - 1] + rest[i - 1];
+  const twists = [];
+  const twist = (j) => {
+    if (!twists[j]) {
+      twists[j] = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      els.twists.appendChild(twists[j]);
+    }
+    return twists[j];
+  };
   const held = new Set(knots.slice(0, 4)); // held in the knot while it's tied
   let slide = knots[4]; // where the last pass is, along the cord (fractional)
   const loopStart = knots[3];
@@ -101,11 +117,69 @@ export function makeString(els) {
   const tail = n - 1;
   const grab = { on: false, x: 0, y: 0, z: 0 };
 
+  // Once the knot gives: the path the cord runs along (where points 0..exit were), how far it has
+  // run (fed), and the last point still on it (bound). Everything after that is out and free.
+  let path = null;
+  let along = null; // distance along the path of each of those points, when the knot gave
+  let fed = 0;
+  let bound = -1;
+  let freeLen = 0; // length of the cord out of the knot, when the knot gave
+  const startFeed = () => {
+    const exit = Math.min(n - 2, Math.round(slide));
+    path = pos.slice(0, (exit + 1) * 3);
+    along = new Float32Array(exit + 1);
+    for (let i = 1; i <= exit; i++) along[i] = along[i - 1] + d(i - 1, i);
+    freeLen = 0;
+    for (let i = exit; i < n - 1; i++) freeLen += rest[i];
+    bound = exit;
+  };
+  const pinned = (i) => (tied && held.has(i)) || (grab.on && i === tail) || i <= bound;
+  // Run the cord along: as far as your pull needs (it stays taut between the knot and your
+  // finger), and at least `min` more.
+  const feed = (min) => {
+    const end = along.length - 1;
+    const ex = path[end * 3] - grab.x;
+    const ey = path[end * 3 + 1] - grab.y;
+    const ez = path[end * 3 + 2] - grab.z;
+    fed = Math.max(fed + min, Math.sqrt(ex * ex + ey * ey + ez * ez) - freeLen);
+    let j = 0;
+    let b = -1;
+    for (let i = 0; i <= end; i++) {
+      const u = along[i] + fed;
+      if (u >= along[end]) break;
+      while (j < end - 1 && along[j + 1] < u) j++;
+      const t = (u - along[j]) / (along[j + 1] - along[j] || 1);
+      const k = i * 3;
+      const a = j * 3;
+      // Keep where it was as its last position, so it leaves the knot moving.
+      prev[k] = pos[k];
+      prev[k + 1] = pos[k + 1];
+      prev[k + 2] = pos[k + 2];
+      pos[k] = path[a] + (path[a + 3] - path[a]) * t;
+      pos[k + 1] = path[a + 1] + (path[a + 4] - path[a + 1]) * t;
+      pos[k + 2] = path[a + 2] + (path[a + 5] - path[a + 2]) * t;
+      b = i;
+    }
+    // What's just come out of the knot heads straight for your pull, as far as it has run.
+    if (b < bound) {
+      const e = end * 3;
+      const dist = Math.sqrt(ex * ex + ey * ey + ez * ez) || 1;
+      for (let i = b + 1; i <= bound; i++) {
+        const k = i * 3;
+        const o = Math.min(along[i] + fed - along[end], dist);
+        pos[k] = prev[k] = path[e] - (ex / dist) * o;
+        pos[k + 1] = prev[k + 1] = path[e + 1] - (ey / dist) * o;
+        pos[k + 2] = prev[k + 2] = path[e + 2] - (ez / dist) * o;
+      }
+    }
+    bound = b;
+  };
+
   // --- One step of the simulation ---
   const step = (dt) => {
     for (let i = 0; i < n; i++) {
       const k = i * 3;
-      if ((tied && held.has(i)) || (grab.on && i === tail)) continue;
+      if (pinned(i)) continue;
       const vx = (pos[k] - prev[k]) * 0.995;
       const vy = (pos[k + 1] - prev[k + 1]) * 0.995;
       const vz = (pos[k + 2] - prev[k + 2]) * 0.995;
@@ -128,7 +202,7 @@ export function makeString(els) {
         ring();
       }
       if (grab.on) pos.set([grab.x, grab.y, grab.z], tail * 3);
-      for (let i = 0; i < n; i++) box(i);
+      for (let i = bound + 1; i < n; i++) box(i);
     }
     if (tied) {
       // The right loop has been pulled through: the knot gives.
@@ -136,14 +210,15 @@ export function makeString(els) {
         tied = false;
         friction = FRICTION_LOOSE;
         released = true;
+        startFeed();
       }
     }
   };
   const link = (a, b, len, stiff) => {
     const ka = a * 3;
     const kb = b * 3;
-    const wa = (tied && held.has(a)) || (grab.on && a === tail) ? 0 : 1;
-    const wb = (tied && held.has(b)) || (grab.on && b === tail) ? 0 : 1;
+    const wa = pinned(a) ? 0 : 1;
+    const wb = pinned(b) ? 0 : 1;
     if (!wa && !wb) return;
     const dx = pos[kb] - pos[ka];
     const dy = pos[kb + 1] - pos[ka + 1];
@@ -217,6 +292,7 @@ export function makeString(els) {
 
   // Is all of it off the parcel (outside its outline, or well in front of it)?
   const clear = () => {
+    if (released && bound >= 0) return false;
     for (let i = 0; i < n; i++) {
       const k = i * 3;
       if (pos[k + 2] < 6 && pos[k] > -3 && pos[k] < 103 && pos[k + 1] > -3 && pos[k + 1] < 153) return false;
@@ -229,6 +305,13 @@ export function makeString(els) {
   const draw = (opacity = 1) => {
     let line = '';
     let shade = '';
+    let run = '';
+    let runs = 0;
+    const endRun = () => {
+      if (!run) return;
+      twist(runs++).setAttribute('d', run);
+      run = '';
+    };
     let gap = true;
     let shadeGap = true;
     for (let i = 0; i < n; i++) {
@@ -238,11 +321,13 @@ export function makeString(els) {
       const z = pos[k + 2];
       if (hidden(x, y, z)) {
         gap = shadeGap = true;
+        endRun();
         continue;
       }
       line += `${gap ? 'M' : 'L'}${fmt(x)} ${fmt(y)}`;
+      if (!run) twist(runs).style.strokeDashoffset = -mat[i];
+      run += `${run ? 'L' : 'M'}${fmt(x)} ${fmt(y)}`;
       gap = false;
-      // A shadow on the paper, further off the more the cord lifts.
       // A shadow on the paper, only where the cord lies on it or just above (higher up, a real
       // shadow blurs away), so it always reads as the cord's own.
       if (z > -0.6 && z < R + 3 && x > -1 && x < 101 && y > -1 && y < 151) {
@@ -251,6 +336,8 @@ export function makeString(els) {
         shadeGap = false;
       } else shadeGap = true;
     }
+    endRun();
+    for (let j = runs; j < twists.length; j++) twists[j].setAttribute('d', '');
     els.cord.setAttribute('d', line);
     els.shade.setAttribute('d', shade);
     els.svg.style.opacity = opacity;
@@ -271,7 +358,7 @@ export function makeString(els) {
       Object.assign(grab, { on: true, x: t0[0], y: t0[1], z: t0[2] });
       let mode = pointer ? 'finger' : 'auto';
       let dir = [0.72, 0.6]; // the way it's pulled, if you just tap
-      let speed = 330;
+      let speed = 420;
       let since = 0; // seconds since letting go
       let leaving = false; // when it started to fade
       let last = null;
@@ -322,15 +409,18 @@ export function makeString(els) {
         prevT = now;
         if (mode === 'auto') {
           since += dt;
-          speed += 800 * dt;
+          speed += 1100 * dt;
           grab.x += dir[0] * speed * dt;
           grab.y += dir[1] * speed * dt;
           grab.z = Math.min(60, grab.z + 160 * dt);
         }
-        for (let s = 0; s < Math.round(dt / STEP); s++) step(STEP);
+        for (let s = 0; s < Math.round(dt / STEP); s++) {
+          if (released) feed(mode === 'auto' ? speed * STEP : 0);
+          step(STEP);
+        }
         // Gone once it's clear of the parcel (or, as a safety net, after a couple of seconds):
         // then it fades away as it goes.
-        if (mode === 'auto' && released && !leaving && (clear() || since > 0.78)) leaving = since;
+        if (mode === 'auto' && released && !leaving && (bound < 40 || clear() || since > 0.9)) leaving = since;
         const fade = leaving === false ? 0 : Math.min(1, (since - leaving) / 0.22);
         draw(1 - fade);
         if (fade >= 1) {
@@ -357,6 +447,8 @@ export function makeString(els) {
     stop: () => {
       stopped = true;
       cancelAnimationFrame(frame);
+      twists.forEach((t) => t.remove());
+      twists.length = 0;
     },
   };
 }

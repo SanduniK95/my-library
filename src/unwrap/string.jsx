@@ -3,20 +3,26 @@
 // you drag, and keeps going on its own when you let go (or if you just tap).
 //
 // The blind-date screen finds the simulation on the drawing (cordIn) to start the pull.
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { makeString } from './string-sim.js';
 
 export const cordIn = (parcel) => parcel?.querySelector('.blind-string')?.cord ?? null;
 
 export function Ribbon() {
-  const id = `cord${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const svg = useRef(null);
   const cord = useRef(null);
   const shade = useRef(null);
   const knot = useRef(null);
+  const twists = useRef(null);
 
   useEffect(() => {
-    const sim = makeString({ svg: svg.current, cord: cord.current, shade: shade.current, knot: knot.current });
+    const sim = makeString({
+      svg: svg.current,
+      cord: cord.current,
+      shade: shade.current,
+      knot: knot.current,
+      twists: twists.current,
+    });
     svg.current.cord = sim;
     return () => sim.stop();
   }, []);
@@ -24,15 +30,10 @@ export function Ribbon() {
   return (
     <>
       <svg ref={svg} className="blind-string" viewBox="0 0 100 150" aria-hidden="true">
-        <defs>
-          {/* Twisted cord: pale with darker diagonal twists. */}
-          <pattern id={id} width="2.6" height="2.6" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-            <rect width="2.6" height="2.6" fill="#efe2c4" />
-            <rect width="1" height="2.6" fill="#d6bf92" />
-          </pattern>
-        </defs>
         <path ref={shade} className="str-shade" />
-        <path ref={cord} className="str-cord" stroke={`url(#${id})`} />
+        <path ref={cord} className="str-cord" />
+        {/* The cord's twists, drawn along it so they travel with it as it slides. */}
+        <g ref={twists} className="str-twists" />
         <circle ref={knot} className="str-knot" cx="62" cy="54" r="2.2" />
       </svg>
       <p className="blind-readme" aria-hidden="true">Read me?</p>
