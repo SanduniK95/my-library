@@ -1,14 +1,31 @@
-// Unwrap style "three.js": the paper is a lit three.js scene over the real book, with shadows
-// on the book and paper that's simulated once it lets go (src/unwrap/three-scene.js). three.js
-// is downloaded only when this style is used; until it's ready, grainy CSS paper stands in.
+// How the blind-date parcel unwraps. The paper is a lit three.js scene over the real book, with
+// shadows on the book and paper that's simulated once it lets go (three-scene.js); the string is
+// simulated too (string.jsx, string-sim.js). three.js is downloaded only for the blind-date
+// screen; until it's ready, or if the phone can't run it, grainy CSS paper stands in.
+//
+// It gives BlindDate:
+//   Paper            what's inside the parcel: the book, the paper over it and the string
+//   UNTIE, TEAR      Motion sequences of [element, keyframes, options], `at` in seconds from the start
+//   REVEAL_MS        when, after the tear starts, the book counts as unwrapped (title, sparkles)
+//   FADE_UNTIE/TEAR  what to fade instead, for "reduce motion"
+//   preload          start fetching three.js
 import { useEffect, useRef, useState } from 'react';
-import { Book, Ribbon, UNTIE as RIBBON_UNTIE, FADE_UNTIE as RIBBON_FADE } from './classic.jsx';
+import { Cover } from '../Book.jsx';
+import { Ribbon, UNTIE as RIBBON_UNTIE, FADE_UNTIE as RIBBON_FADE } from './string.jsx';
 import './three.css';
+
+// The book itself, with the gleam that sweeps across it once it's out.
+const Book = ({ book, open }) => (
+  <div className="blind-book" aria-hidden={!open}>
+    <Cover book={book} className="pick-cover" />
+    <span className="blind-gleam" aria-hidden="true" />
+  </div>
+);
 
 const DIALS = ['peel', 'drop', 'curl-l', 'curl-r', 'fall-l', 'fall-r']; // as in three-scene.js
 
-// Fetch three.js and set the scene up early: the blind-date screen calls this as soon as it opens
-// with this style, so it's all ready by the time you've chosen a parcel.
+// Fetch three.js and set the scene up early: the blind-date screen calls this as soon as it
+// opens, so it's all ready by the time you've chosen a parcel.
 let loading = null;
 const whenIdle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
 export const preload = () =>

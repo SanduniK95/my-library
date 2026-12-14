@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domMax, m, useAnimate, useReducedMotion } from 'motion/react';
 import { findClues } from './clues.js';
-import { STYLES, savedStyle, saveStyle } from './unwrap/index.js';
+import * as wrapping from './unwrap/three.jsx';
 import { cordIn } from './unwrap/string.jsx';
 
 const SHELF = 12; // parcels on the shelf: 3 rows of 4
@@ -166,13 +166,10 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const [book, setBook] = useState(null); // the parcel you chose; null while at the shelf
   // wrapped → untying → untied → tearing → open (the book is out) → done (the paper has fallen away)
   const [phase, setPhase] = useState('wrapped');
-  const [style, setStyle] = useState(savedStyle); // the unwrap lab's chosen style
-  const [wrapRound, setWrapRound] = useState(0); // wrapping it again starts fresh paper
-  const Paper = style.Paper;
-  // A style that needs downloading (three.js) starts now, while you choose from the shelf.
+  // three.js starts downloading now, while you choose from the shelf.
   useEffect(() => {
-    style.preload?.();
-  }, [style]);
+    wrapping.preload();
+  }, []);
   const open = phase === 'open' || phase === 'done';
   const busy = phase === 'untying' || phase === 'tearing';
   const [scope, animate] = useAnimate();
@@ -223,13 +220,13 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     if (!force) skipping.current = false;
     setPhase('tearing');
     navigator.vibrate?.([18, 40, 26]);
-    if (reduced) play(FADE_OUT(style.FADE_TEAR), () => setPhase('done'));
-    else play(style.TEAR, () => setPhase('done'), style.REVEAL_MS);
+    if (reduced) play(FADE_OUT(wrapping.FADE_TEAR), () => setPhase('done'));
+    else play(wrapping.TEAR, () => setPhase('done'), wrapping.REVEAL_MS);
   };
 
   // Pulling the ribbon. The string is simulated: with a finger on it (pointer), its tail follows
   // your finger until you let go; otherwise it pulls itself. Anything else the style does as the
-  // string comes off (style.UNTIE) plays alongside.
+  // string comes off (wrapping.UNTIE) plays alongside.
   const untie = (andTear = false, pointer = null) => {
     if (phase !== 'wrapped') return;
     skipping.current = false;
@@ -237,10 +234,10 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     const next = () => (andTear ? tear(true) : setPhase('untied'));
     const string = cordIn(scope.current);
     if (reduced || !string) {
-      play(FADE_OUT(style.FADE_UNTIE), next);
+      play(FADE_OUT(wrapping.FADE_UNTIE), next);
       return;
     }
-    const controls = animate(style.UNTIE);
+    const controls = animate(wrapping.UNTIE);
     const run = { controls, timer: null, string };
     running.current = run;
     Promise.all([controls, string.pull(pointer)]).then(() => {
@@ -276,16 +273,6 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     setPhase('wrapped');
     setBook(null);
     setShowShelf(true);
-  };
-  // The lab: wrap the same book again, in this style or another, to compare.
-  const rewrap = (next = style) => {
-    skip();
-    running.current = null;
-    skipping.current = false;
-    setStyle(next);
-    saveStyle(next.key);
-    setPhase('wrapped');
-    setWrapRound((r) => r + 1);
   };
   const shuffle = () => {
     setShelf(shelfFrom(books));
@@ -335,7 +322,7 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
                     transition={{ layout: GLIDE, rotate: { type: 'spring', bounce: 0.45, duration: 0.7 } }}
                     onPointerDownCapture={busy || phase === 'open' ? skip : undefined}
                   >
-                    <Paper key={`${style.key}-${wrapRound}`} book={book} open={open} />
+                    <wrapping.Paper book={book} open={open} />
                     {phase === 'wrapped' && (
                       <>
                         <button type="button" className="blind-grab pull" aria-label="Pull the ribbon" {...pullRibbon} />
@@ -380,20 +367,6 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
                 </div>
               )}
             </div>
-
-            {book && (
-              <div className="unwrap-lab" role="group" aria-label="Unwrap lab: how the parcel unwraps">
-                <span className="unwrap-lab-label">Unwrap lab</span>
-                {STYLES.map((st) => (
-                  <button key={st.key} type="button" aria-pressed={st.key === style.key} onClick={() => rewrap(st)}>
-                    {st.name}
-                  </button>
-                ))}
-                <button type="button" className="unwrap-lab-again" onClick={() => rewrap()} disabled={phase === 'wrapped'}>
-                  Wrap it again
-                </button>
-              </div>
-            )}
 
             <div className="pick-actions">
               {!book ? (

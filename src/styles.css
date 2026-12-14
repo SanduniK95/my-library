@@ -864,23 +864,6 @@ button:disabled { opacity: 0.5; cursor: default; }
   box-shadow: 0 0 0 1px var(--line), 0 0 40px 6px rgba(240, 207, 138, 0.75), 0 24px 40px -16px rgba(60, 40, 15, 0.6);
   transition: box-shadow 0.4s 0.4s;
 }
-/* The paper is three pieces: two halves and, over the join, the strip that tears down the
-   middle. They're one colour, so before the tear it looks like one sheet. */
-.blind-parcel { perspective: 800px; }
-.blind-paper {
-  position: absolute; top: -3px; bottom: -3px; width: calc(41% + 6px);
-  background: #b98b5a;
-}
-/* A torn edge down the middle, where the two halves meet. */
-.blind-paper.left {
-  left: -3px; border-radius: 4px 0 0 4px; transform-origin: left center;
-  box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.10);
-  clip-path: polygon(0 0, 100% 0, 92% 8%, 100% 16%, 90% 25%, 100% 34%, 93% 43%, 100% 52%, 91% 61%, 100% 70%, 92% 79%, 100% 88%, 93% 95%, 100% 100%, 0 100%);
-}
-.blind-paper.right {
-  right: -3px; border-radius: 0 4px 4px 0; transform-origin: right center;
-  clip-path: polygon(8% 0, 100% 0, 100% 100%, 7% 100%, 0 95%, 8% 88%, 0 79%, 10% 70%, 0 61%, 9% 52%, 0 43%, 7% 34%, 0 25%, 10% 16%, 0 8%);
-}
 /* The parcel's shadow is its own layer: a shadow filter on the tilted parcel would turn it into
    a picture first and then tilt that, which blurs the twine and lettering. */
 .blind-parcel::before {
@@ -889,27 +872,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 /* While the paper falls, it mustn't make the stage scroll; once it has, it's gone. */
 .blind-stage.tearing { overflow: hidden; }
-.blind-parcel.done :is(.blind-paper, .blind-strip, .blind-sheen, .blind-curl-track, .blind-string) { display: none; }
-/* The tear strip (Motion animates its clip-path; the ragged edges are on its ::before). */
-.blind-strip { position: absolute; top: -3px; bottom: -3px; left: 37%; width: 26%; }
-.blind-strip::before {
-  content: ''; position: absolute; inset: 0; background: #b98b5a;
-  clip-path: polygon(6% 0, 94% 0, 100% 6%, 92% 14%, 100% 23%, 93% 32%, 100% 41%, 92% 50%, 100% 59%, 93% 68%, 100% 77%, 92% 86%, 100% 94%, 94% 100%, 6% 100%, 0 94%, 8% 86%, 0 77%, 7% 68%, 0 59%, 8% 50%, 0 41%, 7% 32%, 0 23%, 8% 14%, 0 6%);
-}
-/* The paper's sheen lies over all three pieces at once, so they look like one sheet. */
-.blind-sheen {
-  position: absolute; inset: -3px; border-radius: 4px; pointer-events: none;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
-    linear-gradient(200deg, transparent 0 55%, rgba(0, 0, 0, 0.06) 55% 56%, transparent 56%);
-}
-/* The rolled-up strip, riding down at the tear. */
-.blind-curl-track { position: absolute; top: 0; bottom: 0; left: 37%; width: 26%; pointer-events: none; }
-.blind-curl {
-  position: absolute; left: -6%; right: -6%; top: 0; height: 16px; margin-top: -8px; opacity: 0; border-radius: 8px;
-  background: linear-gradient(180deg, #7a5534, #d2a877 40%, #b98b5a 62%, #7a5534);
-  box-shadow: 0 5px 8px rgba(40, 25, 10, 0.4);
-}
+.blind-parcel.done .blind-string { display: none; }
 /* A sweep of light across the cover once it's out. */
 .blind-gleam {
   position: absolute; inset: 0; transform: translateX(-130%); pointer-events: none;
@@ -1050,13 +1013,3 @@ button:disabled { opacity: 0.5; cursor: default; }
 .blind-stage > :first-child { margin-top: auto; }
 .blind-stage > :last-child { margin-bottom: auto; }
 .blind-none { margin: 0; font-size: 21px; line-height: 1.2; }
-
-/* The unwrap lab (unwrap-lab branch only): switch how the parcel unwraps, to compare. */
-.unwrap-lab {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
-  margin-top: 6px; padding: 6px; border: 1px dashed var(--line); border-radius: 12px;
-}
-.unwrap-lab-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-right: 2px; }
-.unwrap-lab button { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink, #1f2a28); font-size: 13px; font-weight: 500; }
-.unwrap-lab button[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; font-weight: 600; }
-.unwrap-lab .unwrap-lab-again:disabled { opacity: 0.45; }
