@@ -8,7 +8,7 @@
 // "reduce motion" setting.
 
 import { useEffect, useRef, useState } from 'react';
-import { LazyMotion, MotionConfig, domMax, m } from 'motion/react';
+import { LazyMotion, MotionConfig, domMax, m, useAnimate, useReducedMotion } from 'motion/react';
 import { Cover } from './Book.jsx';
 import { findClues } from './clues.js';
 
@@ -124,16 +124,71 @@ const Sparkle = ({ className }) => (
   </svg>
 );
 
-// Unwrapping: each half of the paper (side -1 is the left, 1 the right) gives a little tug,
-// then tears away and falls.
-const tear = (side) => ({
-  x: [0, side * 6, side * 120],
-  y: [0, -6, 170],
-  rotate: [0, side * -4, side * 40],
-  opacity: [1, 1, 0],
-  transition: { duration: 0.95, times: [0, 0.18, 1], ease: [0.45, 0, 0.8, 0.5] },
-});
-const WRAPPED = { x: 0, y: 0, rotate: 0, opacity: 1 };
+// Unwrapping, like the real thing, in two steps you can do with a finger (or the Unwrap it button):
+//  1. Pull the ribbon: the bow comes undone and the twine slips off.
+//  2. Tear it open: a strip tears down the middle, then the two halves swing open and fall away.
+// Each is a Motion sequence of [element, keyframes, options], with `at` in seconds from its start.
+const UNTIE = [
+  ['.blind-readme, .blind-hint', { opacity: 0 }, { duration: 0.2, at: 0 }],
+  // The tail is pulled: the knot slides that way while the loops unravel.
+  ['.blind-bow', { x: 16, y: 10 }, { duration: 0.25, at: 0, ease: 'easeOut' }],
+  ['.bow-loop.l', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.05, ease: 'easeIn' }],
+  ['.bow-loop.r', { strokeDashoffset: 1 }, { duration: 0.3, at: 0.12, ease: 'easeIn' }],
+  ['.bow-tail', { strokeDashoffset: 1 }, { duration: 0.25, at: 0.22, ease: 'easeIn' }],
+  ['.bow-knot', { opacity: 0 }, { duration: 0.2, at: 0.2 }],
+  ['.blind-bow', { x: 90, y: 70, rotate: 35, opacity: 0 }, { duration: 0.35, at: 0.32, ease: 'easeIn' }],
+  // The twine goes slack and slips off: across to the right, and down off the bottom.
+  ['.blind-twine.h', { x: ['0%', '-3%', '115%'], rotate: [0, 2, 6], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.3, ease: 'easeIn' }],
+  ['.blind-twine.v', { y: ['0%', '-2%', '110%'], rotate: [0, -2, -5], opacity: [1, 1, 0] }, { duration: 0.5, at: 0.38, ease: 'easeIn' }],
+];
+const RIP = { duration: 0.85, at: 0, times: [0, 0.25, 0.42, 1], ease: 'easeInOut' }; // a catch near the top, then the rest
+const OPEN_AT = 0.95; // the halves swing open…
+const FALL_AT = 1.2; // …and drop away
+const REVEAL_MS = 1250; // when the book counts as unwrapped (title, sparkles)
+const TEAR = [
+  // The sheet's sheen goes, so the pieces read as separate bits of paper.
+  ['.blind-sheen', { opacity: 0 }, { duration: 0.25, at: 0 }],
+  // A strip rips down the middle. The rolled-up strip rides along the tear, then drops off the bottom.
+  ['.blind-strip', { clipPath: ['inset(0% 0% 0% 0%)', 'inset(16% 0% 0% 0%)', 'inset(16% 0% 0% 0%)', 'inset(100% 0% 0% 0%)'] }, RIP],
+  ['.blind-curl', { top: ['0%', '16%', '16%', '100%'], opacity: [0, 1, 1, 1] }, RIP],
+  ['.blind-curl', { y: 160, rotate: 30, opacity: 0 }, { duration: 0.45, at: 0.85, ease: 'easeIn' }],
+  // The halves swing open from their outer edges, then fall with a little spin.
+  ['.blind-paper.left', { rotateY: -72 }, { duration: 0.32, at: OPEN_AT, ease: 'easeOut' }],
+  ['.blind-paper.right', { rotateY: 72 }, { duration: 0.32, at: OPEN_AT + 0.04, ease: 'easeOut' }],
+  ['.blind-paper.left', { y: 240, rotateZ: -22, opacity: 0 }, { duration: 0.55, at: FALL_AT, ease: 'easeIn' }],
+  ['.blind-paper.right', { y: 260, rotateZ: 18, opacity: 0 }, { duration: 0.55, at: FALL_AT + 0.05, ease: 'easeIn' }],
+  // The cover catches the light and settles.
+  ['.blind-gleam', { x: ['-130%', '130%'] }, { duration: 0.7, at: 1.15, ease: 'easeInOut' }],
+  ['.blind-book', { scale: [1, 1.05, 1] }, { duration: 0.5, at: 1.25, ease: 'easeOut' }],
+];
+const SKIP_SPEED = 20; // a tap while unwrapping plays the rest this much faster
+const FADE_OUT = (what) => [[what, { opacity: 0 }, { duration: 0.2 }]]; // for "reduce motion"
+
+// A drag (of 20px or so) or a tap on an element calls onAct once. Enter and Space count too.
+function useFlick(onAct) {
+  const start = useRef(null);
+  return {
+    onPointerDown: (e) => {
+      start.current = { x: e.clientX, y: e.clientY, done: false };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    },
+    onPointerMove: (e) => {
+      const s = start.current;
+      if (!s || s.done || Math.hypot(e.clientX - s.x, e.clientY - s.y) < 20) return;
+      s.done = true;
+      onAct();
+    },
+    onPointerUp: () => {
+      const s = start.current;
+      start.current = null;
+      if (s && !s.done) onAct();
+    },
+    onPointerCancel: () => {
+      start.current = null;
+    },
+    onClick: (e) => e.detail === 0 && onAct(),
+  };
+}
 
 export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const ref = useRef(null);
@@ -141,7 +196,14 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const [shelfRound, setShelfRound] = useState(0);
   const [showShelf, setShowShelf] = useState(true);
   const [book, setBook] = useState(null); // the parcel you chose; null while at the shelf
-  const [open, setOpen] = useState(false); // unwrapped?
+  // wrapped → untying → untied → tearing → open (the book is out) → done (the paper has fallen away)
+  const [phase, setPhase] = useState('wrapped');
+  const open = phase === 'open' || phase === 'done';
+  const busy = phase === 'untying' || phase === 'tearing';
+  const [scope, animate] = useAnimate();
+  const reduced = useReducedMotion();
+  const running = useRef(null); // { controls, timer } of the animation playing now, so a tap can skip it
+  const skipping = useRef(false); // skip the rest of this unwrap, including a step still to come
   const [clues, setClues] = useState(undefined); // undefined while looking, null if none found
 
   useEffect(() => {
@@ -167,9 +229,57 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
     return () => clearTimeout(t);
   }, [book, showShelf]);
 
+  const play = (sequence, then, revealMs) => {
+    // When skipping, a step still to come races through too.
+    const fast = skipping.current;
+    const quick = ([el, kf, o]) => [el, kf, { ...o, duration: o.duration / SKIP_SPEED, at: (o.at ?? 0) / SKIP_SPEED }];
+    const controls = animate(fast ? sequence.map(quick) : sequence);
+    const timer = revealMs != null && !fast ? setTimeout(() => setPhase('open'), revealMs) : null;
+    running.current = { controls, timer };
+    controls.then(() => {
+      if (running.current?.controls !== controls) return;
+      running.current = null;
+      then();
+    });
+  };
+
+  const tear = (force = false) => {
+    if (phase !== 'untied' && !force) return;
+    if (!force) skipping.current = false;
+    setPhase('tearing');
+    navigator.vibrate?.([18, 40, 26]);
+    if (reduced) play(FADE_OUT('.blind-paper, .blind-strip, .blind-sheen, .blind-curl, .blind-hint'), () => setPhase('done'));
+    else play(TEAR, () => setPhase('done'), REVEAL_MS);
+  };
+
+  const untie = (andTear = false) => {
+    if (phase !== 'wrapped') return;
+    skipping.current = false;
+    setPhase('untying');
+    play(reduced ? FADE_OUT('.blind-bow, .blind-twine, .blind-readme, .blind-hint') : UNTIE, () =>
+      andTear ? tear(true) : setPhase('untied')
+    );
+  };
+
+  // A tap while it's unwrapping skips to the end of that step.
+  const skip = () => {
+    const r = running.current;
+    skipping.current = true;
+    if (!r) return;
+    clearTimeout(r.timer);
+    r.controls.speed = SKIP_SPEED; // race through the rest
+  };
+
+  const unwrap = () => (phase === 'wrapped' ? untie(true) : tear());
+  const pullRibbon = useFlick(() => untie());
+  const tearIt = useFlick(() => tear());
+
   // Back to the shelf: the parcel glides back into its gap, so you can choose another.
   const another = () => {
-    setOpen(false);
+    skip();
+    running.current = null;
+    skipping.current = false;
+    setPhase('wrapped');
     setBook(null);
     setShowShelf(true);
   };
@@ -211,39 +321,50 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
               )}
 
               {book && (
-                <div className={`blind-stage ${open ? 'open' : ''}`}>
+                <div className={`blind-stage ${open ? 'open' : ''} ${phase === 'tearing' || phase === 'open' ? 'tearing' : ''}`}>
                   <m.div
-                    className="blind-parcel"
+                    ref={scope}
+                    className={`blind-parcel ${phase}`}
                     layoutId={`parcel-${book.id}`}
                     initial={false}
-                    animate={open ? { rotate: 0, scale: [1, 1.06, 1] } : { rotate: -3, scale: 1 }}
-                    transition={{
-                      layout: GLIDE,
-                      rotate: { type: 'spring', bounce: 0.45, duration: 0.7 },
-                      scale: { delay: 0.45, duration: 0.55 },
-                    }}
+                    animate={{ rotate: open ? 0 : -3 }}
+                    transition={{ layout: GLIDE, rotate: { type: 'spring', bounce: 0.45, duration: 0.7 } }}
+                    onPointerDownCapture={busy || phase === 'open' ? skip : undefined}
                   >
                     <div className="blind-book" aria-hidden={!open}>
                       <Cover book={book} className="pick-cover" />
+                      <span className="blind-gleam" aria-hidden="true" />
                     </div>
-                    <m.div className="blind-paper left" aria-hidden="true" initial={false} animate={open ? tear(-1) : WRAPPED} />
-                    <m.div className="blind-paper right" aria-hidden="true" initial={false} animate={open ? tear(1) : WRAPPED} />
+                    <div className="blind-paper left" aria-hidden="true" />
+                    <div className="blind-paper right" aria-hidden="true" />
+                    <div className="blind-strip" aria-hidden="true" />
+                    <div className="blind-sheen" aria-hidden="true" />
+                    <div className="blind-curl-track" aria-hidden="true">
+                      <span className="blind-curl" />
+                    </div>
                     <div className="blind-twine v" aria-hidden="true" />
                     <div className="blind-twine h" aria-hidden="true" />
-                    <m.svg
-                      className="blind-bow"
-                      width="64"
-                      height="44"
-                      viewBox="0 0 64 44"
-                      aria-hidden="true"
-                      initial={false}
-                      animate={open ? { y: -46, rotate: 28, opacity: 0 } : WRAPPED}
-                      transition={{ type: 'spring', bounce: 0.3, duration: 0.6, opacity: { delay: 0.15, duration: 0.3 } }}
-                    >
-                      <path d="M32 22C20 6 6 8 8 18s16 8 24 4M32 22c12-16 26-14 24-4s-16 8-24 4M32 22l-8 20M32 22l10 19" fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round" />
-                      <circle cx="32" cy="22" r="4" fill="#d9c49a" />
-                    </m.svg>
+                    <svg className="blind-bow" width="64" height="44" viewBox="0 0 64 44" aria-hidden="true">
+                      <g fill="none" stroke="#efe2c4" strokeWidth="3.5" strokeLinecap="round">
+                        <path className="bow-loop l" pathLength="1" d="M32 22C20 6 6 8 8 18s16 8 24 4" />
+                        <path className="bow-loop r" pathLength="1" d="M32 22c12-16 26-14 24-4s-16 8-24 4" />
+                        <path className="bow-tail" pathLength="1" d="M32 22l-8 20M32 22l10 19" />
+                      </g>
+                      <circle className="bow-knot" cx="32" cy="22" r="4" fill="#d9c49a" />
+                    </svg>
                     <p className="blind-readme" aria-hidden="true">Read me?</p>
+                    {phase === 'wrapped' && (
+                      <>
+                        <button type="button" className="blind-grab pull" aria-label="Pull the ribbon" {...pullRibbon} />
+                        <p className="blind-hint pull" aria-hidden="true">pull the ribbon</p>
+                      </>
+                    )}
+                    {phase === 'untied' && (
+                      <>
+                        <button type="button" className="blind-grab tear" aria-label="Tear the paper open" {...tearIt} />
+                        <p className="blind-hint tear" aria-hidden="true">now tear it open</p>
+                      </>
+                    )}
                     {open && (
                       <>
                         <Sparkle className="s1" />
@@ -293,10 +414,10 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
                 </>
               ) : (
                 <>
-                  <button type="button" className="ghost" onClick={another} disabled={n < 2}>
+                  <button type="button" className="ghost" onClick={another} disabled={n < 2 || busy}>
                     Choose another
                   </button>
-                  <button type="button" className="pick-open" onClick={() => setOpen(true)}>
+                  <button type="button" className="pick-open" onClick={unwrap} disabled={busy}>
                     Unwrap it
                   </button>
                 </>

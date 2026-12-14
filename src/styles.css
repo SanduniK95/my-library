@@ -864,21 +864,21 @@ button:disabled { opacity: 0.5; cursor: default; }
   box-shadow: 0 0 0 1px var(--line), 0 0 40px 6px rgba(240, 207, 138, 0.75), 0 24px 40px -16px rgba(60, 40, 15, 0.6);
   transition: box-shadow 0.4s 0.4s;
 }
+/* The paper is three pieces: two halves and, over the join, the strip that tears down the
+   middle. They're one colour, so before the tear it looks like one sheet. */
+.blind-parcel { perspective: 800px; }
 .blind-paper {
-  position: absolute; top: -3px; bottom: -3px; width: calc(50% + 10px);
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
-    linear-gradient(200deg, transparent 0 55%, rgba(0, 0, 0, 0.06) 55% 56%, transparent 56%),
-    #b98b5a;
+  position: absolute; top: -3px; bottom: -3px; width: calc(41% + 6px);
+  background: #b98b5a;
 }
 /* A torn edge down the middle, where the two halves meet. */
 .blind-paper.left {
-  left: -3px; border-radius: 4px 0 0 4px;
+  left: -3px; border-radius: 4px 0 0 4px; transform-origin: left center;
   box-shadow: inset 6px 0 0 rgba(0, 0, 0, 0.10);
   clip-path: polygon(0 0, 100% 0, 92% 8%, 100% 16%, 90% 25%, 100% 34%, 93% 43%, 100% 52%, 91% 61%, 100% 70%, 92% 79%, 100% 88%, 93% 95%, 100% 100%, 0 100%);
 }
 .blind-paper.right {
-  right: -3px; border-radius: 0 4px 4px 0;
+  right: -3px; border-radius: 0 4px 4px 0; transform-origin: right center;
   clip-path: polygon(8% 0, 100% 0, 100% 100%, 7% 100%, 0 95%, 8% 88%, 0 79%, 10% 70%, 0 61%, 9% 52%, 0 43%, 7% 34%, 0 25%, 10% 16%, 0 8%);
 }
 /* The parcel's shadow is its own layer: a shadow filter on the tilted parcel would turn it into
@@ -887,10 +887,57 @@ button:disabled { opacity: 0.5; cursor: default; }
   content: ''; position: absolute; inset: 8px 6px -2px; border-radius: 6px;
   box-shadow: 0 22px 30px -8px rgba(60, 40, 15, 0.45);
 }
+/* While the paper falls, it mustn't make the stage scroll; once it has, it's gone. */
+.blind-stage.tearing { overflow: hidden; }
+.blind-parcel.done :is(.blind-paper, .blind-strip, .blind-sheen, .blind-curl-track, .blind-twine, .blind-bow) { display: none; }
+/* The tear strip (Motion animates its clip-path; the ragged edges are on its ::before). */
+.blind-strip { position: absolute; top: -3px; bottom: -3px; left: 37%; width: 26%; }
+.blind-strip::before {
+  content: ''; position: absolute; inset: 0; background: #b98b5a;
+  clip-path: polygon(6% 0, 94% 0, 100% 6%, 92% 14%, 100% 23%, 93% 32%, 100% 41%, 92% 50%, 100% 59%, 93% 68%, 100% 77%, 92% 86%, 100% 94%, 94% 100%, 6% 100%, 0 94%, 8% 86%, 0 77%, 7% 68%, 0 59%, 8% 50%, 0 41%, 7% 32%, 0 23%, 8% 14%, 0 6%);
+}
+/* The paper's sheen lies over all three pieces at once, so they look like one sheet. */
+.blind-sheen {
+  position: absolute; inset: -3px; border-radius: 4px; pointer-events: none;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
+    linear-gradient(200deg, transparent 0 55%, rgba(0, 0, 0, 0.06) 55% 56%, transparent 56%);
+}
+/* The rolled-up strip, riding down at the tear. */
+.blind-curl-track { position: absolute; top: 0; bottom: 0; left: 37%; width: 26%; pointer-events: none; }
+.blind-curl {
+  position: absolute; left: -6%; right: -6%; top: 0; height: 16px; margin-top: -8px; opacity: 0; border-radius: 8px;
+  background: linear-gradient(180deg, #7a5534, #d2a877 40%, #b98b5a 62%, #7a5534);
+  box-shadow: 0 5px 8px rgba(40, 25, 10, 0.4);
+}
+/* A sweep of light across the cover once it's out. */
+.blind-gleam {
+  position: absolute; inset: 0; transform: translateX(-130%); pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+}
 .blind-twine { position: absolute; transition: opacity 0.2s; }
 .blind-twine.v { top: -3px; bottom: -3px; left: 62%; width: 4px; background: repeating-linear-gradient(180deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
 .blind-twine.h { left: -3px; right: -3px; top: 36%; height: 4px; background: repeating-linear-gradient(90deg, #efe2c4 0 5px, #d9c49a 5px 9px); }
 .blind-bow { position: absolute; left: calc(62% - 30px); top: calc(36% - 20px); }
+.bow-loop, .bow-tail { stroke-dasharray: 1 1; stroke-dashoffset: 0; }
+/* Where your finger goes: the bow (pull the ribbon), then the middle (tear it open). */
+.blind-grab {
+  position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
+}
+.blind-grab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.blind-grab.pull { left: calc(62% - 42px); top: calc(36% - 42px); width: 84px; height: 84px; border-radius: 50%; }
+.blind-grab.tear { top: 0; bottom: 0; left: 28%; width: 44%; border-radius: 4px; }
+.blind-hint {
+  position: absolute; margin: 0; pointer-events: none; white-space: nowrap;
+  font: 700 21px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
+  animation: blind-hint-in 0.4s 0.9s backwards, blind-hint-bob 1.6s 1.3s ease-in-out infinite alternate;
+}
+.blind-hint.pull { left: 34%; top: 52%; transform: rotate(-4deg); }
+.blind-hint.pull::before { content: '↖ '; }
+.blind-hint.tear { left: 50%; top: 7%; transform: translateX(-50%) rotate(-3deg); animation-delay: 0.1s, 0.5s; }
+.blind-hint.tear::after { content: ' ↓'; }
+@keyframes blind-hint-in { from { opacity: 0; } }
+@keyframes blind-hint-bob { to { translate: 0 4px; } }
 .blind-readme {
   position: absolute; left: 12px; top: 9%; margin: 0; transform: rotate(-6deg); transition: opacity 0.2s;
   font: 700 26px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
@@ -955,7 +1002,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Motion keeps fades and drops the movement itself (MotionConfig reducedMotion="user"). */
-  .blind-result > *, .blind-writing i, .shelf-case { animation: none; }
+  .blind-result > *, .blind-writing i, .shelf-case, .blind-hint { animation: none; }
   .pick-sparkle { animation: none; opacity: 1; }
 }
 
