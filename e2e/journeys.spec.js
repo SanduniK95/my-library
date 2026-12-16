@@ -108,6 +108,82 @@ test('downloads a backup, and restores it with nothing lost', async ({ page }) =
   await expect.poll(async () => (await savedBooks()).map(({ series: _s, seriesNumber: _n, ...b }) => b)).toEqual(SHELF);
 });
 
+test.describe('windows', () => {
+  test('closing one puts you back on the button that opened it', async ({ page }) => {
+    await openWith(page, SHELF);
+    const dialog = page.getByRole('dialog');
+    const account = page.locator('header').getByRole('button', { name: 'Account and settings' });
+    const opened = [
+      [page.locator('.actions').getByRole('button', { name: '+ Add book' }), 'Add a book'],
+      [page.locator('.actions').getByRole('button', { name: 'Scan' }), 'Scan a barcode'],
+      [page.getByRole('button', { name: 'Filter and sort' }), 'Filter and sort'],
+      [page.getByRole('button', { name: /^Dune Frank Herbert/ }), 'Edit book'],
+      [account, 'Settings', () => page.getByRole('menuitem', { name: 'Settings' }).click()],
+    ];
+    for (const [button, name, then] of opened) {
+      for (const close of [() => page.keyboard.press('Escape'), () => page.goBack()]) {
+        await button.click();
+        await then?.();
+        await expect(page.getByRole('dialog', { name })).toBeVisible();
+        await close();
+        await expect(dialog).toHaveCount(0);
+        await expect(button).toBeFocused();
+      }
+    }
+  });
+
+  test('a half-filled form stays open when you back out of choosing a photo', async ({ page }) => {
+    await openWith(page);
+    await page.getByRole('button', { name: '+ Add book' }).first().click();
+    const title = page.getByRole('dialog').getByLabel('Title');
+    await title.fill('Half typed');
+    // What the browser sends when the photo picker is closed without choosing.
+    await page.locator('dialog input[type="file"]').dispatchEvent('cancel', { bubbles: true });
+    await expect(title).toHaveValue('Half typed');
+  });
+
+  test('a half-filled form stays open when you select text past its edge; a click outside closes it', async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 800 });
+    await openWith(page);
+    await page.getByRole('button', { name: '+ Add book' }).first().click();
+    const title = page.getByRole('dialog').getByLabel('Title');
+    await title.fill('Half typed');
+    const box = await title.boundingBox();
+    await page.mouse.move(box.x + 60, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(10, box.y + 10, { steps: 5 });
+    await page.mouse.up();
+    await expect(title).toHaveValue('Half typed');
+
+    await page.mouse.click(10, 10);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('"No" to removing a book leaves its window open', async ({ page }) => {
+    await openWith(page, SHELF);
+    await page.getByRole('button', { name: /^Dune Frank Herbert/ }).click();
+    const remove = page.getByRole('dialog', { name: 'Edit book' }).getByRole('button', { name: 'Remove', exact: true });
+    const question = page.getByRole('alertdialog', { name: 'Remove this book?' });
+    await remove.click();
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await expectAccessible(page, 'the question before removing a book');
+    await page.goBack();
+    await expect(question).toHaveCount(0);
+    await expect(remove).toBeFocused();
+  });
+
+  test('scanning and filtering are accessible', async ({ page }) => {
+    await openWith(page, SHELF);
+    await page.locator('.actions').getByRole('button', { name: 'Scan' }).click();
+    await expect(page.getByRole('dialog', { name: 'Scan a barcode' })).toBeVisible();
+    await expectAccessible(page, 'the scanner');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Filter and sort' }).click();
+    await expect(page.getByRole('dialog', { name: 'Filter and sort' })).toBeVisible();
+    await expectAccessible(page, 'the filter and sort sheet');
+  });
+});
+
 test.describe('blind date with a book', () => {
   test('pick a parcel, pull the ribbon, unwrap it and meet the book', async ({ page }) => {
     await openWith(page, SHELF);

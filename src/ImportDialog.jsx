@@ -1,27 +1,23 @@
 // "Import from CSV": pick a file, see what will be added and what is skipped,
 // choose where the books go, then add them all at once.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { readBooksCsv } from './csv.js';
 import { findDuplicate } from './duplicates.js';
+import Button from './ui/Button.jsx';
+import Dialog, { DialogActions } from './ui/Dialog.jsx';
+import Segmented, { ReadChoice } from './ui/Segmented.jsx';
 
 const LIST_NAME = { library: 'bookcase', wishlist: 'wishlist' };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export default function ImportDialog({ books, defaultList, onClose, onImport }) {
-  const ref = useRef(null);
   const fileRef = useRef(null);
   const [file, setFile] = useState(null); // { name, result } once read
   const [error, setError] = useState('');
   const [list, setList] = useState(defaultList === 'wishlist' ? 'wishlist' : 'library');
   const [read, setRead] = useState(false);
   const [showSkipped, setShowSkipped] = useState(false);
-
-  useEffect(() => {
-    const d = ref.current;
-    d.showModal();
-    return () => d.open && d.close();
-  }, []);
 
   const pick = async (e) => {
     const f = e.target.files?.[0];
@@ -74,10 +70,10 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
   };
 
   return (
-    <dialog ref={ref} className="dialog import" onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <Dialog className="import" aria-labelledby="import-title" onClose={onClose}>
       <form className="dialog-body" onSubmit={submit}>
         <div className="dialog-scroll">
-          <h2>Import from CSV</h2>
+          <h2 id="import-title">Import from CSV</h2>
 
           {!file && (
             <>
@@ -91,9 +87,9 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
           )}
 
           <div className="import-file">
-            <button type="button" className={file ? 'ghost' : 'primary'} onClick={() => fileRef.current?.click()}>
+            <Button kind={file ? 'ghost' : 'primary'} onClick={() => fileRef.current?.click()}>
               {file ? 'Choose another file' : 'Choose CSV file'}
-            </button>
+            </Button>
             {file && <span className="import-name">{file.name}</span>}
             <input ref={fileRef} type="file" accept=".csv,text/csv,text/plain,.tsv,.txt" hidden onChange={pick} />
           </div>
@@ -117,26 +113,20 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
                   <div className="import-options">
                     <div className="import-option">
                       <span className="label">Add to</span>
-                      <div className="segmented" role="group" aria-label="Add to">
-                        <button type="button" className={list === 'library' ? 'active' : ''} aria-pressed={list === 'library'} onClick={() => setList('library')}>
-                          Bookcase
-                        </button>
-                        <button type="button" className={list === 'wishlist' ? 'active' : ''} aria-pressed={list === 'wishlist'} onClick={() => setList('wishlist')}>
-                          Wishlist
-                        </button>
-                      </div>
+                      <Segmented
+                        label="Add to"
+                        options={[
+                          ['library', 'Bookcase'],
+                          ['wishlist', 'Wishlist'],
+                        ]}
+                        value={list}
+                        onChange={setList}
+                      />
                     </div>
                     {list === 'library' && (
                       <div className="import-option">
                         <span className="label">Mark as</span>
-                        <div className="segmented" role="group" aria-label="Read status">
-                          <button type="button" className={read ? 'active' : ''} aria-pressed={read} onClick={() => setRead(true)}>
-                            ✓ Read
-                          </button>
-                          <button type="button" className={!read ? 'active' : ''} aria-pressed={!read} onClick={() => setRead(false)}>
-                            Not read
-                          </button>
-                        </div>
+                        <ReadChoice read={read} onChange={setRead} />
                       </div>
                     )}
                   </div>
@@ -155,9 +145,9 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
 
               {plan.skipped.length > 0 && (
                 <div className="import-skipped">
-                  <button type="button" className="link" aria-expanded={showSkipped} onClick={() => setShowSkipped((s) => !s)}>
+                  <Button kind="link" aria-expanded={showSkipped} onClick={() => setShowSkipped((s) => !s)}>
                     {showSkipped ? 'Hide' : 'Show'} the {plural(plan.skipped.length, 'skipped book')}
-                  </button>
+                  </Button>
                   {showSkipped && (
                     <ul className="import-list skipped" aria-label="Skipped books">
                       {plan.skipped.map((b) => (
@@ -174,16 +164,15 @@ export default function ImportDialog({ books, defaultList, onClose, onImport }) 
           )}
         </div>
 
-        <div className="dialog-actions">
-          <span className="spacer" />
-          <button type="button" className="ghost" onClick={onClose}>Cancel</button>
+        <DialogActions>
+          <Button onClick={onClose}>Cancel</Button>
           {plan && plan.add.length > 0 && (
-            <button type="submit" className="primary">
+            <Button kind="primary" type="submit">
               Add {plural(plan.add.length, 'book')}
-            </button>
+            </Button>
           )}
-        </div>
+        </DialogActions>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

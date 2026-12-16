@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { normalizeIsbn } from './isbn.js';
+import Button from './ui/Button.jsx';
+import Dialog, { DialogActions } from './ui/Dialog.jsx';
 
 const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
 
@@ -54,7 +56,6 @@ async function getDetector() {
 }
 
 export default function Scanner({ onClose, onIsbn }) {
-  const ref = useRef(null);
   const videoRef = useRef(null);
   const photoRef = useRef(null);
   const detectorRef = useRef(null);
@@ -74,8 +75,6 @@ export default function Scanner({ onClose, onIsbn }) {
   };
 
   useEffect(() => {
-    const d = ref.current;
-    d.showModal();
     let stream = null;
     let timer = null;
     let cancelled = false;
@@ -126,7 +125,6 @@ export default function Scanner({ onClose, onIsbn }) {
       cancelled = true;
       clearInterval(timer);
       stream?.getTracks().forEach((t) => t.stop());
-      if (d.open) d.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -149,10 +147,10 @@ export default function Scanner({ onClose, onIsbn }) {
   };
 
   return (
-    <dialog ref={ref} className="dialog scanner" onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <Dialog className="scanner" aria-labelledby="scanner-title" onClose={onClose}>
       <div className="dialog-body">
         <div className="dialog-scroll">
-          <h2>Scan a barcode</h2>
+          <h2 id="scanner-title">Scan a barcode</h2>
           <p className="scan-hint">Point the camera at the barcode on the back of the book (the one starting 978 or 979).</p>
 
           <div className={`viewfinder ${camera}`}>
@@ -163,9 +161,9 @@ export default function Scanner({ onClose, onIsbn }) {
           </div>
 
           <div className="scan-alt">
-            <button type="button" className="ghost" onClick={() => photoRef.current?.click()}>
+            <Button onClick={() => photoRef.current?.click()}>
               Take or choose a photo
-            </button>
+            </Button>
             <input ref={photoRef} type="file" accept="image/*" capture="environment" hidden onChange={fromPhoto} />
             <form className="url-row" onSubmit={submitTyped}>
               <label className="sr-only" htmlFor="isbn-typed">ISBN</label>
@@ -176,17 +174,16 @@ export default function Scanner({ onClose, onIsbn }) {
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
               />
-              <button type="submit" className="ghost" disabled={!typed.trim()}>Look up</button>
+              <Button type="submit" disabled={!typed.trim()}>Look up</Button>
             </form>
           </div>
           {message && <p className="scan-msg" role="status">{message}</p>}
         </div>
 
-        <div className="dialog-actions">
-          <span className="spacer" />
-          <button type="button" className="ghost" onClick={onClose}>Close</button>
-        </div>
+        <DialogActions>
+          <Button onClick={onClose}>Close</Button>
+        </DialogActions>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

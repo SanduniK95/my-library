@@ -2,6 +2,7 @@
 // so it matches the rest of the app. Works with touch, mouse and keyboard.
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { TickIcon } from './ui/icons.jsx';
 
 export const SORT_OPTIONS = [
   ['added', 'Newest first'],
@@ -103,11 +104,7 @@ export default function SortMenu({ value, onChange }) {
               }}
             >
               <span>{text}</span>
-              {key === value && (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              )}
+              {key === value && <TickIcon size={16} />}
             </li>
           ))}
         </ul>

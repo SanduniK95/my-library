@@ -1,18 +1,12 @@
 // While you search: a plain answer to "do I have this book?", looking in both lists.
 
+import { AlertIcon, ArrowIcon, TickIcon } from './ui/icons.jsx';
+
 const NAME = { library: 'bookcase', wishlist: 'wishlist' };
 const other = (list) => (list === 'library' ? 'wishlist' : 'library');
 const books = (n) => `${n} ${n === 1 ? 'book' : 'books'}`;
 
-const Icon = ({ kind }) => (
-  <span className={`answer-icon ${kind}`} aria-hidden="true">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      {kind === 'yes' && <path d="M5 12.5l4.5 4.5L19 7.5" />}
-      {kind === 'elsewhere' && <path d="M5 12h13M13 6l6 6-6 6" />}
-      {kind === 'no' && <path d="M12 7v6M12 17h.01" />}
-    </svg>
-  </span>
-);
+const ICONS = { yes: TickIcon, elsewhere: ArrowIcon, no: AlertIcon };
 
 export default function SearchAnswer({ query, tab, found, hiddenByFilter, onShowAll, onShowList, onAdd }) {
   const here = found[tab];
@@ -63,9 +57,12 @@ export default function SearchAnswer({ query, tab, found, hiddenByFilter, onShow
     );
   }
 
+  const Icon = ICONS[kind];
   return (
     <div className={`answer ${kind}`} role="status">
-      <Icon kind={kind} />
+      <span className={`answer-icon ${kind}`} aria-hidden="true">
+        <Icon size={18} weight={2.6} />
+      </span>
       <div className="answer-text">
         <p className="answer-title">{title}</p>
         <p className="answer-detail">{details.join(' · ')}</p>

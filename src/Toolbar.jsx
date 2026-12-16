@@ -1,6 +1,7 @@
 // Under the header: the two lists, and filtering and sorting (behind one button on phones).
 import { PickButton } from './PickNextRead.jsx';
 import SortMenu from './SortMenu.jsx';
+import { FilterIcon } from './ui/icons.jsx';
 
 const FILTERS = [
   ['all', 'All'],
@@ -30,11 +31,7 @@ export default function Toolbar({ tab, onTab, counts, filter, onFilter, sort, on
         aria-haspopup="dialog"
         onClick={onOpenSheet}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
-          <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
-          <circle cx="16" cy="7" r="2.2" />
-          <circle cx="10" cy="17" r="2.2" />
-        </svg>
+        <FilterIcon />
         {viewChanged && <span className="filter-dot" aria-hidden="true" />}
       </button>
       <div className="controls">

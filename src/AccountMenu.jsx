@@ -2,15 +2,9 @@
 // Settings and Sign out (or Sign in when you're not signed in).
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { CloudIcon, GearIcon, PersonIcon, SignOutIcon } from './ui/icons.jsx';
 
 const initialOf = (user) => (user?.displayName || user?.email || '?').trim().charAt(0).toUpperCase();
-
-const PersonIcon = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-    <circle cx="12" cy="8.5" r="3.6" />
-    <path d="M4.8 20c1.2-3.6 4-5.4 7.2-5.4s6 1.8 7.2 5.4" />
-  </svg>
-);
 
 // Your Google photo, or your initial when there's no photo (or it doesn't load).
 export function Avatar({ user, size = 38 }) {
@@ -64,8 +58,9 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
     setOpen(false);
     if (refocus) buttonRef.current?.focus();
   };
+  // Back on the avatar first, so a window opened from here returns there when it closes.
   const run = (action) => {
-    close(false);
+    close();
     action();
   };
 
@@ -136,9 +131,7 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
                 <>
                   <p className="account-note">Sign in to keep your books safe and see them on all your devices.</p>
                   <button ref={item(0)} type="button" role="menuitem" className="account-signin" onClick={() => run(onSignIn)}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M17.5 19H8a5 5 0 1 1 1.6-9.7A6 6 0 0 1 21 11.5 3.8 3.8 0 0 1 17.5 19z" />
-                    </svg>
+                    <CloudIcon />
                     Sign in with Google
                   </button>
                 </>
@@ -147,19 +140,12 @@ export default function AccountMenu({ user, available, sync, onSignIn, onSignOut
           )}
           <div className="account-divider" />
           <button ref={item(1)} type="button" role="menuitem" className="account-item" onClick={() => run(onSettings)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-            </svg>
+            <GearIcon />
             Settings
           </button>
           {user && (
             <button ref={item(2)} type="button" role="menuitem" className="account-item" onClick={() => run(onSignOut)}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <path d="M16 17l5-5-5-5" />
-                <path d="M21 12H9" />
-              </svg>
+              <SignOutIcon />
               Sign out
             </button>
           )}

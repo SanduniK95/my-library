@@ -1,23 +1,11 @@
 // The "Pick my next read" buttons, which open the blind date (BlindDate.jsx): one in the toolbar
 // on bigger screens, and one floating above the Scan / Add bar on phones, with a one-time tip.
 import { useState } from 'react';
-
-const Dice = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-    <g fill="currentColor" stroke="none">
-      <circle cx="8.5" cy="8.5" r="1.3" />
-      <circle cx="15.5" cy="8.5" r="1.3" />
-      <circle cx="12" cy="12" r="1.3" />
-      <circle cx="8.5" cy="15.5" r="1.3" />
-      <circle cx="15.5" cy="15.5" r="1.3" />
-    </g>
-  </svg>
-);
+import { DiceIcon } from './ui/icons.jsx';
 
 export const PickButton = ({ onClick }) => (
   <button type="button" className="pick-button" onClick={onClick}>
-    <Dice />
+    <DiceIcon />
     Pick my next read
   </button>
 );
@@ -30,7 +18,7 @@ export const PickFloating = ({ onClick, tip, onHideTip }) => (
       </button>
     )}
     <button type="button" className="pick-fab" onClick={onClick}>
-      <Dice />
+      <DiceIcon />
       Pick my next read
     </button>
   </div>

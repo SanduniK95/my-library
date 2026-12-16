@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import Button from './ui/Button.jsx';
+import Dialog, { DialogActions } from './ui/Dialog.jsx';
 
 // App-styled replacement for window.confirm / window.alert.
 //   if (await ask({ title, message, confirmLabel, danger })) …   → true when confirmed
@@ -53,14 +55,12 @@ export function ConfirmHost() {
 }
 
 function ConfirmDialog({ req, onDone }) {
-  const ref = useRef(null);
   const cancelRef = useRef(null);
   const okRef = useRef(null);
   const pushed = useRef(false);
   const answer = useRef(null); // set while we wait for our history entry to go
 
   useEffect(() => {
-    if (!ref.current.open) ref.current.showModal();
     // Destructive questions start on Cancel, so a stray Enter doesn't remove anything.
     (req.danger && cancelRef.current ? cancelRef.current : okRef.current)?.focus();
 
@@ -89,33 +89,27 @@ function ConfirmDialog({ req, onDone }) {
   const titleId = 'confirm-title';
   const textId = 'confirm-text';
   return (
-    <dialog
-      ref={ref}
-      className="dialog confirm"
+    <Dialog
+      className="confirm"
       role={req.cancelLabel ? 'alertdialog' : 'dialog'}
       aria-labelledby={titleId}
       aria-describedby={req.message ? textId : undefined}
-      onCancel={(e) => {
-        e.preventDefault();
-        finish(false);
-      }}
-      onClick={(e) => e.target === ref.current && finish(false)}
+      onClose={() => finish(false)}
     >
       <div className="dialog-body">
         <h2 id={titleId}>{req.title}</h2>
         {req.message && <p id={textId} className="confirm-text">{req.message}</p>}
-        <div className="dialog-actions">
-          <span className="spacer" />
+        <DialogActions>
           {req.cancelLabel && (
-            <button ref={cancelRef} type="button" className="ghost" onClick={() => finish(false)}>
+            <Button ref={cancelRef} onClick={() => finish(false)}>
               {req.cancelLabel}
-            </button>
+            </Button>
           )}
-          <button ref={okRef} type="button" className={req.danger ? 'primary destructive' : 'primary'} onClick={() => finish(true)}>
+          <Button ref={okRef} kind={req.danger ? 'destructive' : 'primary'} onClick={() => finish(true)}>
             {req.confirmLabel}
-          </button>
-        </div>
+          </Button>
+        </DialogActions>
       </div>
-    </dialog>
+    </Dialog>
   );
 }

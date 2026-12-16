@@ -5,9 +5,11 @@ import { resizeImage } from './storage.js';
 import { findCovers, keepCopy } from './covers.js';
 import { findCoverForIsbn, lookupIsbn } from './isbn.js';
 import { findDuplicate } from './duplicates.js';
+import Button from './ui/Button.jsx';
+import Dialog, { DialogActions } from './ui/Dialog.jsx';
+import { ReadChoice } from './ui/Segmented.jsx';
 
 export default function BookDialog({ mode, book, prefill, books = [], list, onClose, onSave, onDelete, onMoveToLibrary }) {
-  const ref = useRef(null);
   const fileRef = useRef(null);
   const titleRef = useRef(null);
   const [title, setTitle] = useState(book?.title ?? prefill?.title ?? '');
@@ -34,8 +36,6 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const searchAbort = useRef(null);
 
   useEffect(() => {
-    const d = ref.current;
-    d.showModal();
     if (mode === 'add') titleRef.current?.focus();
     const ctrl = new AbortController();
     if (prefill?.isbn) {
@@ -67,7 +67,6 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
     return () => {
       searchAbort.current?.abort();
       ctrl.abort();
-      if (d.open) d.close();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -153,10 +152,10 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const preview = { id: book?.id ?? title, title: title || 'Title', author, cover };
 
   return (
-    <dialog ref={ref} className="dialog" onCancel={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+    <Dialog aria-labelledby="book-dialog-title" onClose={onClose}>
       <form onSubmit={submit} className="dialog-body">
         <div className="dialog-scroll">
-        <h2>{isEdit ? 'Edit book' : isLibrary ? 'Add a book' : 'Add to wishlist'}</h2>
+        <h2 id="book-dialog-title">{isEdit ? 'Edit book' : isLibrary ? 'Add a book' : 'Add to wishlist'}</h2>
 
         {lookup && (
           <div className="notices" role="status">
@@ -179,13 +178,13 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
             <button type="button" className="find" onClick={runSearch} disabled={!title.trim() || search?.status === 'loading'}>
               {search?.status === 'loading' ? 'Searching…' : 'Find covers'}
             </button>
-            <button type="button" className="ghost" onClick={() => fileRef.current?.click()}>
+            <Button onClick={() => fileRef.current?.click()}>
               Upload cover
-            </button>
+            </Button>
             {cover && (
-              <button type="button" className="link" onClick={() => { chooseCover(''); setIsbn(''); setPickedKey(''); }}>
+              <Button kind="link" onClick={() => { chooseCover(''); setIsbn(''); setPickedKey(''); }}>
                 Remove cover
-              </button>
+              </Button>
             )}
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
             </div>
@@ -232,23 +231,14 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
                     }
                   }}
                 />
-                <button type="button" className="ghost" onClick={applyUrl} disabled={!urlDraft.trim()}>
+                <Button onClick={applyUrl} disabled={!urlDraft.trim()}>
                   Use
-                </button>
+                </Button>
               </div>
             </label>
             {error && <p className="error">{error}</p>}
 
-            {isLibrary && (
-              <div className="segmented" role="group" aria-label="Read status">
-                <button type="button" className={read ? 'active' : ''} aria-pressed={read} onClick={() => setRead(true)}>
-                  ✓ Read
-                </button>
-                <button type="button" className={!read ? 'active' : ''} aria-pressed={!read} onClick={() => setRead(false)}>
-                  Not read
-                </button>
-              </div>
-            )}
+            {isLibrary && <ReadChoice read={read} onChange={setRead} />}
           </div>
         </div>
 
@@ -256,7 +246,7 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
           <section className="picker" aria-live="polite">
             <div className="picker-head">
               <h3>Covers for {search.for}</h3>
-              <button type="button" className="link" onClick={() => setSearch(null)}>Close</button>
+              <Button kind="link" onClick={() => setSearch(null)}>Close</Button>
             </div>
             {search.status === 'loading' && <p className="picker-note">Looking through editions…</p>}
             {search.status === 'error' && <p className="picker-note error">{search.message}</p>}
@@ -307,47 +297,50 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
                 “{dupBook.title}”{dupBook.author ? ` by ${dupBook.author}` : ''}{edition}
               </p>
               {isLibrary && dupBook.list === 'wishlist' && (
-                <button type="button" className="ghost" onClick={() => onMoveToLibrary(dupBook)}>
+                <Button onClick={() => onMoveToLibrary(dupBook)}>
                   Move it to the bookcase instead
-                </button>
+                </Button>
               )}
             </div>
           </div>
         )}
 
         </div>
-        <div className="dialog-actions">
-          {isEdit && (
-            <button
-              type="button"
-              className="danger"
-              onClick={async () => {
-                const ok = await ask({
-                  title: 'Remove this book?',
-                  message: `“${book.title}” will be taken off your ${isLibrary ? 'bookcase' : 'wishlist'}. This can’t be undone.`,
-                  confirmLabel: 'Remove',
-                  danger: true,
-                });
-                if (ok) onDelete(book);
-              }}
-            >
-              Remove
-            </button>
-          )}
-          {isEdit && !isLibrary && (
-            <button type="button" className="ghost" onClick={() => onMoveToLibrary(book)}>
-              Got it → move to bookcase
-            </button>
-          )}
-          <span className="spacer" />
-          <button type="button" className="ghost" onClick={onClose}>
+        <DialogActions
+          left={
+            <>
+              {isEdit && (
+                <Button
+                  kind="danger"
+                  onClick={async () => {
+                    const ok = await ask({
+                      title: 'Remove this book?',
+                      message: `“${book.title}” will be taken off your ${isLibrary ? 'bookcase' : 'wishlist'}. This can’t be undone.`,
+                      confirmLabel: 'Remove',
+                      danger: true,
+                    });
+                    if (ok) onDelete(book);
+                  }}
+                >
+                  Remove
+                </Button>
+              )}
+              {isEdit && !isLibrary && (
+                <Button onClick={() => onMoveToLibrary(book)}>
+                  Got it → move to bookcase
+                </Button>
+              )}
+            </>
+          }
+        >
+          <Button onClick={onClose}>
             Cancel
-          </button>
-          <button type="submit" className="primary" disabled={!title.trim() || saving}>
+          </Button>
+          <Button kind="primary" type="submit" disabled={!title.trim() || saving}>
             {isEdit ? 'Save' : dupBook ? 'Add anyway' : 'Add'}
-          </button>
-        </div>
+          </Button>
+        </DialogActions>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

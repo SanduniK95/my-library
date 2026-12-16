@@ -10,6 +10,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { LazyMotion, MotionConfig, domMax, m, useAnimate, useReducedMotion } from 'motion/react';
 import { findClues } from './clues.js';
+import Button from './ui/Button.jsx';
+import Dialog from './ui/Dialog.jsx';
+import { BackIcon } from './ui/icons.jsx';
 import * as wrapping from './unwrap/three.jsx';
 import { cordIn } from './unwrap/string.jsx';
 
@@ -159,7 +162,6 @@ function useFlick(onAct) {
 }
 
 export default function BlindDate({ books, onClose, onOpen, onClues }) {
-  const ref = useRef(null);
   const [shelf, setShelf] = useState(() => shelfFrom(books));
   const [shelfRound, setShelfRound] = useState(0);
   const [showShelf, setShowShelf] = useState(true);
@@ -177,12 +179,6 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const running = useRef(null); // { controls, timer } of the animation playing now, so a tap can skip it
   const skipping = useRef(false); // skip the rest of this unwrap, including a step still to come
   const [clues, setClues] = useState(undefined); // undefined while looking, null if none found
-
-  useEffect(() => {
-    const d = ref.current;
-    d.showModal();
-    return () => d.open && d.close();
-  }, []);
 
   useEffect(() => {
     if (!book) return undefined;
@@ -284,21 +280,13 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
   const n = books.length;
 
   return (
-    <dialog
-      ref={ref}
-      className="dialog next-read"
-      aria-labelledby="pick-title"
-      onCancel={onClose}
-      onClick={(e) => e.target === ref.current && onClose()}
-    >
+    <Dialog className="next-read" aria-labelledby="pick-title" onClose={onClose}>
       <LazyMotion features={domMax} strict>
         <MotionConfig reducedMotion="user">
           <div className="pick-body">
             <div className="pick-head">
               <button type="button" className="pick-close" aria-label="Back to your bookcase" onClick={onClose}>
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M15 5l-7 7 7 7" />
-                </svg>
+                <BackIcon />
               </button>
               <div>
                 <h2 id="pick-title">Blind date with a book</h2>
@@ -372,23 +360,23 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
 
             <div className="pick-actions">
               {!book ? (
-                <button type="button" className="ghost" onClick={shuffle} disabled={n <= SHELF}>
+                <Button onClick={shuffle} disabled={n <= SHELF}>
                   Shuffle the shelf
-                </button>
+                </Button>
               ) : open ? (
                 <>
-                  <button type="button" className="ghost" onClick={another}>
+                  <Button onClick={another}>
                     Pick again
-                  </button>
+                  </Button>
                   <button type="button" className="pick-open" onClick={() => onOpen(book)}>
                     Open this book
                   </button>
                 </>
               ) : (
                 <>
-                  <button type="button" className="ghost" onClick={another} disabled={n < 2 || busy}>
+                  <Button onClick={another} disabled={n < 2 || busy}>
                     Choose another
-                  </button>
+                  </Button>
                   <button type="button" className="pick-open" onClick={unwrap} disabled={busy}>
                     Unwrap it
                   </button>
@@ -398,6 +386,6 @@ export default function BlindDate({ books, onClose, onOpen, onClues }) {
           </div>
         </MotionConfig>
       </LazyMotion>
-    </dialog>
+    </Dialog>
   );
 }
