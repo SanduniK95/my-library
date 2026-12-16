@@ -66,6 +66,48 @@ test('searches by title, author and series', async ({ page }) => {
   await expect(page.getByText('Dune', { exact: true }).first()).toBeVisible();
 });
 
+test('downloads a backup, and restores it with nothing lost', async ({ page }) => {
+  await openWith(page, SHELF);
+  const savedBooks = () =>
+    page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const req = indexedDB.open('my-library', 1);
+          req.onsuccess = () => {
+            const get = req.result.transaction('kv').objectStore('kv').get('books');
+            get.onsuccess = () => {
+              req.result.close();
+              resolve(get.result);
+            };
+          };
+        })
+    );
+  const openSettings = async () => {
+    await page.locator('header').getByRole('button', { name: 'Account and settings' }).click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+  };
+
+  await openSettings();
+  await expectAccessible(page, 'Settings');
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: /Download backup/ }).click();
+  const file = await (await downloading).path();
+  await page.getByRole('button', { name: 'Back to your bookcase' }).click();
+
+  // Delete a book, then bring everything back.
+  await page.getByText('Dune', { exact: true }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+  await expect(page.getByText('Dune', { exact: true })).toHaveCount(0);
+
+  await openSettings();
+  await page.locator('input[type="file"][accept*="json"]').setInputFiles(file);
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click();
+  await expect(page.getByText('Dune', { exact: true }).first()).toBeVisible();
+  // The clues too, though not the empty series fields that restoring adds.
+  await expect.poll(async () => (await savedBooks()).map(({ series: _s, seriesNumber: _n, ...b }) => b)).toEqual(SHELF);
+});
+
 test.describe('blind date with a book', () => {
   test('pick a parcel, pull the ribbon, unwrap it and meet the book', async ({ page }) => {
     await openWith(page, SHELF);

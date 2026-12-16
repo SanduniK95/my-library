@@ -3,14 +3,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { firebaseConfig } from './firebaseConfig.js';
+import { newId } from './newId.js';
 import { loadBooks, saveBooks } from './storage.js';
 
 const cloudPromise = firebaseConfig?.apiKey
   ? import('./cloud.js').then((m) => m.createCloud(firebaseConfig))
   : null;
-
-export const newId = () =>
-  crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const key = (b) =>
   b.isbn ||

@@ -645,7 +645,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .settings-signin:hover { background: var(--gold-light); }
 .settings-divider { height: 1px; margin-left: 68px; background: #f0ebe0; }
-.settings-version { margin: 26px 0 4px; text-align: center; font-size: 13px; color: #8a7c63; }
+.settings-version { margin: 26px 0 4px; text-align: center; font-size: 13px; color: var(--muted); }
 
 /* ---------- Slim bar (shown when scrolled past the header) ---------- */
 .slimbar {
