@@ -6,8 +6,10 @@
   height: calc(var(--book-w) * 1.5); /* every book the same 2:3 shape */
   margin-bottom: var(--plank-h);
 }
+/* isolation keeps the cover's layer (above the lending slip) inside the book, so the read
+   ribbon beside it still sits on top. */
 .book-face {
-  position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none;
+  position: relative; isolation: isolate; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none;
   transition: transform 0.18s ease;
 }
 @media (hover: hover) {

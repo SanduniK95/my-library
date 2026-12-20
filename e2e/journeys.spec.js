@@ -19,6 +19,15 @@ test('opens, with empty shelves on a first visit', async ({ page }) => {
 test('opens with your books, and shows the bookcase', async ({ page }) => {
   await openWith(page, SHELF);
   for (const b of SHELF) await expect(page.getByText(b.title, { exact: true }).first()).toBeVisible();
+  // The read ribbon is in front of the cover: what's under the middle of it is the bookmark.
+  await expect(page.locator('#splash')).toBeHidden(); // the loading screen covers everything until it goes
+  const onTop = await page.locator('.bookmark.is-read .ribbon').first().evaluate((r) => {
+    r.scrollIntoView({ block: 'center' });
+    const box = r.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return r.closest('.bookmark').contains(hit) ? true : `${hit.tagName}.${hit.className}`;
+  });
+  expect(onTop, 'the read ribbon should be in front of the cover').toBe(true);
   await expectAccessible(page, 'the bookcase');
 });
 
