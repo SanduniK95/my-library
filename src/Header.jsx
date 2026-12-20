@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import AccountMenu from './AccountMenu.jsx';
 import { ScanIcon, SearchIcon } from './ui/icons.jsx';
 import useSlimBar from './useSlimBar.js';
+import './Header.css';
 
 const AddButtons = ({ isLibrary, onScan, onAdd }) => (
   <>

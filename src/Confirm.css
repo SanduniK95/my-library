@@ -1,0 +1,18 @@
+/* Styles for Confirm.jsx. */
+.dialog.confirm {
+  width: min(420px, calc(100vw - 32px)); max-width: none;
+  height: fit-content; max-height: calc(100dvh - 32px);
+  margin: auto; border-radius: 16px;
+  animation: confirm-in 0.16s ease-out;
+}
+@keyframes confirm-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .dialog.confirm { animation: none; }
+}
+.confirm .dialog-body { display: block; height: auto; padding: 24px 24px 20px; }
+.dialog.confirm h2 { font-size: 22px; margin: 0 0 10px; }
+.confirm-text { margin: 0; font-size: 15px; line-height: 1.5; color: #46524f; overflow-wrap: anywhere; }
+.confirm .dialog-actions { margin-top: 22px; padding: 0; border-top: 0; background: none; }
+@media (max-width: 640px) {
+  .confirm .dialog-actions button { flex: 1 1 0; height: 48px; }
+  .confirm .dialog-actions .spacer { display: none; }
+}

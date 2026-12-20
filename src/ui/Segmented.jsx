@@ -1,3 +1,4 @@
+import './Segmented.css';
 // A choice between a few options side by side, like "✓ Read | Not read".
 
 /** options: [value, text] pairs; label is what a screen reader calls the choice. */

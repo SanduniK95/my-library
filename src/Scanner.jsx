@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { normalizeIsbn } from './isbn.js';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
+import './Scanner.css';
 
 const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
 

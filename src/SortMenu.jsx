@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { TickIcon } from './ui/icons.jsx';
+import './SortMenu.css';
 
 export const SORT_OPTIONS = [
   ['added', 'Newest first'],

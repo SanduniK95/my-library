@@ -1,6 +1,7 @@
 // While you search: a plain answer to "do I have this book?", looking in both lists.
 
 import { AlertIcon, ArrowIcon, TickIcon } from './ui/icons.jsx';
+import './SearchAnswer.css';
 
 const NAME = { library: 'bookcase', wishlist: 'wishlist' };
 const other = (list) => (list === 'library' ? 'wishlist' : 'library');

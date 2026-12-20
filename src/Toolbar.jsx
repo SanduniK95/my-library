@@ -2,6 +2,7 @@
 import { PickButton } from './PickNextRead.jsx';
 import SortMenu from './SortMenu.jsx';
 import { FilterIcon } from './ui/icons.jsx';
+import './Toolbar.css';
 
 const FILTERS = [
   ['all', 'All'],

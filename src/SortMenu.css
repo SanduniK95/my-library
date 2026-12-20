@@ -1,0 +1,35 @@
+/* Styles for SortMenu.jsx. */
+.sort { position: relative; }
+.sort-button {
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 44px; padding: 0 12px; border-radius: 999px;
+  border: 0; background: transparent;
+  color: var(--muted); font: 400 14px var(--sans); cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+}
+.sort-button:hover, .sort.open .sort-button { background: rgba(70, 52, 28, 0.07); }
+.sort-label { margin-right: -4px; }
+.sort-value { font-weight: 600; color: var(--wall-text); }
+.sort-arrow { flex: none; transition: transform 0.2s; }
+.sort.open .sort-arrow { transform: rotate(180deg); }
+.sort-menu {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20;
+  min-width: 100%; margin: 0; padding: 6px; list-style: none;
+  background: #fffaf0; border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: 0 16px 32px -12px rgba(60, 40, 15, 0.45);
+  transform-origin: top right; animation: menu-in 0.14s ease-out;
+}
+.sort-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  min-height: 44px; padding: 0 14px; border-radius: 12px;
+  color: var(--soft); font-size: 14px; white-space: nowrap; cursor: pointer; outline: none;
+}
+.sort-option:hover, .sort-option:focus-visible { background: rgba(70, 52, 28, 0.07); }
+.sort-option:focus-visible { box-shadow: inset 0 0 0 2px var(--green); }
+.sort-option[aria-selected='true'] { color: var(--green); font-weight: 600; }
+.sort-option svg { flex: none; color: var(--gold-line); }
+@media (prefers-reduced-motion: reduce) { .sort-menu { animation: none; } .sort-arrow { transition: none; } }
+@media (max-width: 640px) {
+  .sort-button { padding: 0 8px; gap: 6px; font-size: 13px; }
+  .sort-label { display: none; }
+  .sort-option { font-size: 15px; min-height: 48px; } }

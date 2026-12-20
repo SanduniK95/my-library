@@ -1,3 +1,4 @@
+import './Book.css';
 // Drawn cover colours for books without an uploaded image: [background, text]. Each pair is
 // readable for small text (contrast of at least 4.5 to 1); Book.test.js checks it.
 export const PALETTE = [

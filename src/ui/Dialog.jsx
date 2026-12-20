@@ -2,6 +2,7 @@
 // you press Escape or tap outside it. (The phone's back button is handled in App.jsx, and in
 // Confirm.jsx for its own window.)
 import { useLayoutEffect, useRef } from 'react';
+import './Dialog.css';
 
 /** className adds to "dialog"; anything else (aria-labelledby, role…) goes on the <dialog>. */
 export default function Dialog({ className = '', onClose, children, ...rest }) {

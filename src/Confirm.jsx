@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
+import './Confirm.css';
 
 // App-styled replacement for window.confirm / window.alert.
 //   if (await ask({ title, message, confirmLabel, danger })) …   → true when confirmed

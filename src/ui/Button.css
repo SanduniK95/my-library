@@ -1,0 +1,15 @@
+/* Styles for Button.jsx. */
+.link {
+  border: 0; background: none; padding: 8px 0; color: var(--gold-ink);
+  text-decoration: underline; text-underline-offset: 3px; font-size: 13px;
+}
+.ghost, .primary, .danger {
+  height: 44px; padding: 0 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+}
+.ghost { border: 1px solid #d3cdbf; background: #fff; color: #1f2a28; }
+.ghost:hover:not(:disabled) { border-color: var(--green); }
+.primary { border: 0; background: var(--green); color: #fff; }
+.primary:hover:not(:disabled) { background: var(--green-dark); }
+.danger { border: 0; background: transparent; color: #9f1239; padding: 0 8px; }
+.primary.destructive { background: #9f1239; }
+.primary.destructive:hover:not(:disabled) { background: #831032; }

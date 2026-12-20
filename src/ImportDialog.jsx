@@ -7,6 +7,7 @@ import { findDuplicate } from './duplicates.js';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
 import Segmented, { ReadChoice } from './ui/Segmented.jsx';
+import './ImportDialog.css';
 
 const LIST_NAME = { library: 'bookcase', wishlist: 'wishlist' };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

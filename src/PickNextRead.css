@@ -1,0 +1,28 @@
+/* "Pick my next read" buttons: in the toolbar on bigger screens, floating on phones. */
+.pick-button {
+  height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px;
+  border: 0; border-radius: 999px; background: none; color: var(--green); font-size: 14px; font-weight: 600;
+}
+.pick-button:hover { background: var(--green-tint); }
+.pick-fab-wrap { display: none; }
+@media (max-width: 640px) {
+  .pick-fab-wrap {
+    position: fixed; z-index: 9; right: max(16px, env(safe-area-inset-right));
+    bottom: calc(var(--bar-h) + 14px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  }
+  .pick-fab {
+    height: 48px; padding: 0 18px 0 14px; display: inline-flex; align-items: center; gap: 8px;
+    border: 0; border-radius: 999px; background: var(--green); color: #f7f1e3; font-size: 15px; font-weight: 600;
+    box-shadow: 0 14px 28px -10px rgba(30, 45, 35, 0.7);
+  }
+  .pick-tip {
+    position: relative; max-width: 220px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px;
+    background: #fffaf0; color: var(--soft); font-size: 13px; line-height: 1.4; text-align: left;
+    box-shadow: 0 12px 28px -12px rgba(60, 40, 15, 0.5);
+  }
+  .pick-tip::after {
+    content: ''; position: absolute; right: 26px; bottom: -7px; width: 12px; height: 12px;
+    background: #fffaf0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg);
+  }
+}

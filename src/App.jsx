@@ -16,6 +16,7 @@ import { downloadBackup, readBackup } from './backup.js';
 import { useLibrary } from './library.js';
 import { booksToShow, findInLists } from './shelf.js';
 import { hideSplash, setSplashStatus, updateChecked } from './startup.js';
+import './App.css';
 
 // Pick my next read (and the animation library it uses) loads separately, so the bookcase opens
 // faster; it's fetched quietly once the app is idle, so the first tap doesn't wait for it.

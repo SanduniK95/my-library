@@ -5,6 +5,7 @@ import { SORT_OPTIONS } from './SortMenu.jsx';
 import Button from './ui/Button.jsx';
 import Dialog from './ui/Dialog.jsx';
 import { TickIcon } from './ui/icons.jsx';
+import './FilterSheet.css';
 
 export default function FilterSheet({ isLibrary, filter, sort, counts, onFilter, onSort, onClose }) {
   const filters = [

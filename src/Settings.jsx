@@ -6,6 +6,7 @@ import { Avatar } from './AccountMenu.jsx';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
 import { BackIcon, DownloadIcon, ForwardIcon, SignOutIcon, TableIcon, UploadIcon } from './ui/icons.jsx';
+import './Settings.css';
 
 const SYNC_WORD = { synced: 'Synced', saving: 'Saving…', offline: 'Offline' };
 const plural = (n) => `${n} ${n === 1 ? 'book' : 'books'}`;

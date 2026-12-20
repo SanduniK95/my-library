@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { CloudIcon, GearIcon, PersonIcon, SignOutIcon } from './ui/icons.jsx';
+import './AccountMenu.css';
 
 const initialOf = (user) => (user?.displayName || user?.email || '?').trim().charAt(0).toUpperCase();
 

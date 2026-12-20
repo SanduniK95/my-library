@@ -1,0 +1,194 @@
+/* Styles for BlindDate.jsx. */
+.dialog.next-read {
+  width: min(440px, calc(100vw - 32px)); height: min(800px, calc(100dvh - 32px)); max-height: none;
+  background: var(--wall) var(--wallpaper); color: var(--wall-text);
+}
+.pick-body {
+  height: 100%; box-sizing: border-box; display: flex; flex-direction: column;
+  padding: 14px 20px 20px;
+}
+.pick-head { display: flex; align-items: flex-start; gap: 4px; margin-left: -10px; }
+.pick-close {
+  flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--soft);
+}
+.pick-close:hover { background: var(--field-hover); }
+.dialog.next-read h2 { margin: 6px 0 0; font-size: 24px; color: var(--wall-text); }
+.pick-sub { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+
+.blind-stage {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center;
+  padding: 18px 4px 8px; margin: 0 -4px;
+}
+
+/* The shelf and the parcel take turns in one scene. While the chosen parcel comes forward, the
+   dimmed shelf stays behind it, laid over the scene, then fades. Motion (in BlindDate.jsx) moves
+   the parcel, its paper, bow and tag; the CSS here only styles them. */
+.blind-scene { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.blind-stage.shelf { overflow: hidden; justify-content: center; padding-top: 14px; }
+.blind-stage.shelf.leaving { position: absolute; inset: 0 -4px; margin: 0; z-index: 1; }
+.shelf-case {
+  --pw: min(64px, 9dvh, calc((100vw - 120px) / 4)); position: relative; width: 100%; box-sizing: border-box; flex: none;
+  border: 12px solid var(--frame); border-radius: 6px; background: var(--back);
+  box-shadow: 0 22px 40px -16px rgba(0, 0, 0, 0.55);
+  animation: shelf-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes shelf-in { from { opacity: 0; transform: translateY(14px); } }
+/* The shelves dim once a parcel is chosen. */
+.shelf-shade {
+  position: absolute; inset: -12px; border-radius: 6px; background: rgba(18, 10, 4, 0.62); pointer-events: none;
+}
+.shelf-row {
+  display: flex; justify-content: space-around; align-items: flex-end; padding: 14px 8px 0;
+  border-bottom: 14px solid var(--plank); box-shadow: inset 0 -3px 0 var(--plank-top), inset 0 14px 18px -10px rgba(0, 0, 0, 0.6);
+}
+.shelf-row:last-child { border-bottom-width: 12px; }
+/* Each slot keeps a dark gap where its parcel stood. */
+.shelf-slot {
+  position: relative; width: var(--pw); height: calc(var(--pw) * 1.5); border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35); box-shadow: inset 0 10px 16px rgba(0, 0, 0, 0.5);
+}
+.shelf-pick {
+  position: absolute; inset: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer;
+}
+.shelf-pick:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.shelf-pick:disabled { cursor: default; }
+.shelf-parcel {
+  position: absolute; inset: 0; display: block; border-radius: 2px 4px 4px 2px; transform: rotate(var(--tilt));
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0 30%, transparent 30% 31%, rgba(0, 0, 0, 0.05) 31% 100%),
+    var(--kraft);
+  box-shadow: inset 3px 0 0 rgba(0, 0, 0, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.6);
+}
+.shelf-parcel::before, .shelf-parcel::after { content: ''; position: absolute; }
+.shelf-parcel::before { top: 0; bottom: 0; left: 62%; width: 2px; background: repeating-linear-gradient(180deg, #efe2c4 0 4px, rgba(0, 0, 0, 0.12) 4px 7px); }
+.shelf-parcel::after { left: 0; right: 0; top: 36%; height: 2px; background: repeating-linear-gradient(90deg, #efe2c4 0 4px, rgba(0, 0, 0, 0.12) 4px 7px); }
+.shelf-parcel svg { position: absolute; left: calc(62% - 15px); top: calc(36% - 9px); z-index: 1; }
+.shelf-note { margin: 14px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+
+/* The parcel: the book under brown paper and twine. Unwrapping tears the paper away. */
+.blind-parcel {
+  --pw: min(186px, 26dvh); position: relative; flex: none; width: var(--pw); height: calc(var(--pw) * 1.5);
+  z-index: 2; /* above the dimmed shelf as it comes forward */
+}
+.blind-book { position: absolute; inset: 0; border-radius: 4px; overflow: hidden; }
+.blind-stage.open .blind-book {
+  box-shadow: 0 0 0 1px var(--line), 0 0 40px 6px rgba(240, 207, 138, 0.75), 0 24px 40px -16px rgba(60, 40, 15, 0.6);
+  transition: box-shadow 0.4s 0.4s;
+}
+/* The parcel's shadow is its own layer: a shadow filter on the tilted parcel would turn it into
+   a picture first and then tilt that, which blurs the twine and lettering. */
+.blind-parcel::before {
+  content: ''; position: absolute; inset: 8px 6px -2px; border-radius: 6px;
+  box-shadow: 0 22px 30px -8px rgba(60, 40, 15, 0.45);
+}
+/* While the paper falls, it mustn't make the stage scroll; once it has, it's gone. */
+.blind-stage.tearing { overflow: hidden; }
+.blind-parcel.done .blind-string { display: none; }
+/* A sweep of light across the cover once it's out. */
+.blind-gleam {
+  position: absolute; inset: 0; transform: translateX(-130%); pointer-events: none;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+}
+/* The string (src/unwrap/string.jsx, string-sim.js): one simulated cord, drawn in the parcel's own units, free to go past its edges. */
+.blind-string { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; transition: opacity 0.2s; }
+.blind-string path { fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.blind-string .str-shade { stroke: rgba(60, 35, 10, 0.28); stroke-width: 2.4; }
+.blind-string .str-cord { stroke: #efe2c4; }
+.blind-string .str-twists { stroke: #d6bf92; stroke-width: 0.9; stroke-linecap: butt; }
+.blind-string .str-knot { fill: #d9c49a; stroke: #c4aa78; stroke-width: 0.5; transition: opacity 0.15s; }
+/* Where your finger goes: the bow (pull the ribbon), then the middle (tear it open). */
+.blind-grab {
+  position: absolute; z-index: 3; padding: 0; border: 0; background: none; cursor: grab; touch-action: none;
+}
+.blind-grab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.blind-grab.pull { left: calc(62% - 42px); top: calc(36% - 42px); width: 84px; height: 84px; border-radius: 50%; }
+.blind-grab.tear { top: 0; bottom: 0; left: 28%; width: 44%; border-radius: 4px; }
+.blind-hint {
+  position: absolute; margin: 0; pointer-events: none; white-space: nowrap;
+  font: 700 21px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
+  animation: blind-hint-in 0.4s 0.9s backwards, blind-hint-bob 1.6s 1.3s ease-in-out infinite alternate;
+}
+.blind-hint.pull { left: 34%; top: 52%; transform: rotate(-4deg); }
+.blind-hint.pull::before { content: '↖ '; }
+.blind-hint.tear { left: 50%; top: 7%; transform: translateX(-50%) rotate(-3deg); animation-delay: 0.1s, 0.5s; }
+.blind-hint.tear::after { content: ' ↓'; }
+@keyframes blind-hint-in { from { opacity: 0; } }
+@keyframes blind-hint-bob { to { translate: 0 4px; } }
+.blind-readme {
+  position: absolute; left: 12px; top: 9%; margin: 0; transform: rotate(-6deg); transition: opacity 0.2s;
+  font: 700 26px/1 Caveat, 'Segoe Print', cursive; color: #3b2508;
+}
+.blind-stage.open .blind-string,
+.blind-stage.open .blind-readme { opacity: 0; }
+.blind-parcel .pick-sparkle { animation-delay: 0.7s; }
+
+/* The tag of clues, tied on with a bit of twine. */
+/* Same for the tag: the shadow sits on an untilted wrapper, the tilt on the tag inside it. */
+.blind-tag-wrap {
+  flex: none; width: min(320px, 100%); margin-top: -22px;
+  filter: drop-shadow(0 10px 14px rgba(60, 40, 15, 0.35));
+}
+.blind-tag {
+  position: relative;
+  padding: 24px 18px 16px; background: #fbf5e6; transform: rotate(2.5deg);
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
+  font: 500 19px/1.25 Caveat, 'Segoe Print', cursive; color: #2a2620;
+}
+.blind-tag::before {
+  content: ''; position: absolute; left: 50%; top: 8px; width: 10px; height: 10px; margin-left: -5px;
+  border-radius: 50%; background: #e7dcc2; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.blind-tag-head { margin: 0 0 4px; font-size: 23px; font-weight: 700; }
+.blind-lines { margin: 0; padding: 0; list-style: none; }
+.blind-lines li { position: relative; padding-left: 16px; font-size: 20px; line-height: 1.2; }
+.blind-lines li + li { margin-top: 6px; }
+.blind-lines li::before { content: '~'; position: absolute; left: 0; }
+.blind-writing { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 6px; }
+.blind-writing i {
+  display: block; height: 8px; border-radius: 4px; background: rgba(120, 100, 70, 0.18);
+  animation: blind-pulse 1.2s ease-in-out infinite alternate;
+}
+.blind-writing i:nth-of-type(2) { width: 85%; animation-delay: 0.2s; }
+.blind-writing i:nth-of-type(3) { width: 60%; animation-delay: 0.4s; }
+@keyframes blind-pulse { to { opacity: 0.35; } }
+
+.pick-cover { width: 100%; height: 100%; }
+.pick-cover.drawn { padding: 30px 14px 16px 20px; }
+.pick-cover .cover-title { font-size: 20px; }
+.pick-cover .cover-author { font-size: 10px; }
+.pick-sparkle { position: absolute; color: var(--gold); opacity: 0; animation: pick-twinkle 0.6s 1s both; }
+.pick-sparkle.s1 { left: -34px; top: 18px; }
+.pick-sparkle.s2 { right: -30px; top: 96px; width: 14px; height: 14px; }
+.pick-sparkle.s3 { left: -22px; bottom: 30px; width: 12px; height: 12px; }
+@keyframes pick-twinkle { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+
+.pick-result { margin-top: 22px; text-align: center; }
+.blind-result > * { animation: pick-fade 0.35s 0.55s both; }
+.pick-label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.pick-title { margin: 4px 0 0; font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pick-author { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.pick-actions { display: flex; gap: 10px; margin-top: 8px; }
+.pick-actions button { flex: 1; height: 52px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+.pick-actions .ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--soft); }
+.pick-actions .ghost:hover { background: var(--field-hover); }
+.pick-actions .ghost:disabled { opacity: 0.5; }
+.pick-open { border: 0; background: var(--gold); color: #3b2508; }
+.pick-open:hover { background: var(--gold-light); }
+@keyframes pick-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  /* Motion keeps fades and drops the movement itself (MotionConfig reducedMotion="user"). */
+  .blind-result > *, .blind-writing i, .shelf-case, .blind-hint { animation: none; }
+  .pick-sparkle { animation: none; opacity: 1; }
+}
+@media (max-width: 640px) {
+  .dialog.next-read { width: 100%; height: 100dvh; max-height: 100dvh; }
+  .pick-body {
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  }
+}
+/* The parcel and its tag (or, once unwrapped, the book and its title) sit in the middle of the space. */
+.blind-stage > :first-child { margin-top: auto; }
+.blind-stage > :last-child { margin-bottom: auto; }
+.blind-none { margin: 0; font-size: 21px; line-height: 1.2; }

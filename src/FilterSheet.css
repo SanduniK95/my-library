@@ -1,0 +1,26 @@
+/* Styles for FilterSheet.jsx. */
+.dialog.sheet {
+  width: 100%; max-width: 520px; height: fit-content; max-height: calc(100dvh - 40px); margin: auto auto 0;
+  border-radius: 20px 20px 0 0; animation: sheet-in 0.2s ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dialog.sheet { animation: none; }
+}
+.sheet-body { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); }
+.sheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: #d3cdbf; }
+.sheet-label { margin: 14px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #6b6555; }
+.sheet-filters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sheet-filters button {
+  height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid #d3cdbf; border-radius: 12px; background: #fff; color: #1f2a28; font-size: 14px; font-weight: 500;
+}
+.sheet-filters button.active { border-color: var(--green); background: var(--green); color: #fff; font-weight: 600; }
+.sheet-count { font-size: 13px; opacity: 0.75; font-weight: 500; }
+.sheet-sorts { display: flex; flex-direction: column; border: 1px solid #e4ddcf; border-radius: 12px; background: #fff; overflow: hidden; }
+.sheet-sorts button {
+  min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+  border: 0; border-top: 1px solid #f0ebe0; background: none; color: #1f2a28; font-size: 15px; text-align: left;
+}
+.sheet-sorts button:first-child { border-top: 0; }
+.sheet-sorts button.active { color: var(--green); font-weight: 600; }
+.sheet-done { width: 100%; height: 50px; margin-top: 18px; font-size: 15px; }

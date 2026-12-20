@@ -1,5 +1,6 @@
 // The shelves, or what to say when there's nothing on them.
 import Book from './Book.jsx';
+import './Bookcase.css';
 
 /** total: how many books are on this list before searching and filtering. */
 export default function Bookcase({ books, total, loaded, searching, query, isLibrary, onOpen, onToggleRead, onAdd }) {

@@ -1,7 +1,9 @@
+// The basics first (before any component, so theirs come after), then what every window's forms share; each component brings its own styles.
+import './styles/base.css';
+import './ui/forms.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
-import './styles.css';
 import { registerSW } from 'virtual:pwa-register';
 import { updateCheckDone, updateFound } from './startup.js';
 

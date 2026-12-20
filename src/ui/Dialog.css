@@ -1,0 +1,31 @@
+/* Styles for Dialog.jsx. */
+.dialog {
+  border: 0; padding: 0; border-radius: 14px; width: min(640px, calc(100vw - 32px));
+  background: #fbf8f2; color: #1f2a28; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6);
+}
+.dialog::backdrop { background: rgba(30, 22, 12, 0.55); }
+.dialog-body { padding: 28px; }
+.dialog h2 { font-family: var(--serif); font-size: 26px; margin: 0 0 20px; }
+
+.dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; }
+.spacer { flex: 1; }
+.dialog :focus-visible { outline-color: var(--green); }
+@media (max-width: 640px) {
+
+  /* Dialogs fill the screen, scroll in the middle and keep their buttons at the bottom. */
+  .dialog {
+    width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh;
+    margin: 0; border-radius: 0;
+  }
+  .dialog-body { display: flex; flex-direction: column; height: 100%; padding: 0; }
+  .dialog-scroll {
+    flex: 1; overflow-y: auto; overscroll-behavior: contain;
+    padding: max(20px, env(safe-area-inset-top)) 18px 18px;
+  }
+  .dialog h2 { font-size: 22px; margin-bottom: 16px; }
+  .dialog-actions {
+    margin-top: 0; padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid #e4ddcf; background: #fbf8f2;
+  }
+  .dialog-actions .primary { flex: 1 1 auto; }
+}

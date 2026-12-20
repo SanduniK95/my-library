@@ -2,6 +2,7 @@
 // on bigger screens, and one floating above the Scan / Add bar on phones, with a one-time tip.
 import { useState } from 'react';
 import { DiceIcon } from './ui/icons.jsx';
+import './PickNextRead.css';
 
 export const PickButton = ({ onClick }) => (
   <button type="button" className="pick-button" onClick={onClick}>

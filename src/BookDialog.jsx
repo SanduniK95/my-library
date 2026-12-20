@@ -8,6 +8,7 @@ import { findDuplicate } from './duplicates.js';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
 import { ReadChoice } from './ui/Segmented.jsx';
+import './BookDialog.css';
 
 export default function BookDialog({ mode, book, prefill, books = [], list, onClose, onSave, onDelete, onMoveToLibrary }) {
   const fileRef = useRef(null);

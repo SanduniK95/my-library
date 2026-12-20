@@ -15,6 +15,7 @@ import Dialog from './ui/Dialog.jsx';
 import { BackIcon } from './ui/icons.jsx';
 import * as wrapping from './unwrap/three.jsx';
 import { cordIn } from './unwrap/string.jsx';
+import './BlindDate.css';
 
 const SHELF = 12; // parcels on the shelf: 3 rows of 4
 const PER_ROW = 4;
