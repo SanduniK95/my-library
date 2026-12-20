@@ -27,12 +27,13 @@ import {
   terminate,
   clearIndexedDbPersistence,
 } from 'firebase/firestore';
+import { cleanName } from './lending.js';
 
 // clues / cluesFor: the blind-date clues Gemini wrote for the book, and the title and author
-// they were written for (see clues.js).
-const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt', 'clues', 'cluesFor'];
-// Left out of a book when empty, so books without a series look as they always did.
-const OPTIONAL = ['series', 'seriesNumber'];
+// they were written for (see clues.js). lentTo: who has the book now, when you've lent it.
+const FIELDS = ['title', 'author', 'series', 'seriesNumber', 'cover', 'isbn', 'read', 'list', 'addedAt', 'clues', 'cluesFor', 'lentTo'];
+// Left out of a book when empty, so books without a series (or not lent) look as they always did.
+const OPTIONAL = ['series', 'seriesNumber', 'lentTo'];
 const BATCH_SIZE = 100; // covers make documents ~30 KB; keep each request well under Firestore's limit
 
 // A book as it's stored online: only these fields (not its id, which is the document's name).
@@ -43,7 +44,7 @@ export const clean = (book) => {
   return out;
 };
 
-// For a change to a book: an emptied series is removed from it.
+// For a change to a book: an emptied series, or a lent book that's back, is removed from it.
 export const cleanPatch = (patch) => {
   const out = clean(patch);
   for (const f of OPTIONAL) if (patch[f] === '') out[f] = deleteField();
@@ -58,6 +59,7 @@ export const fromDoc = (id, data) => ({
   // Left out when empty, as when they're saved.
   ...(data.series ? { series: String(data.series) } : {}),
   ...(data.seriesNumber ? { seriesNumber: String(data.seriesNumber) } : {}),
+  ...(cleanName(data.lentTo) ? { lentTo: cleanName(data.lentTo) } : {}),
   ...(Array.isArray(data.clues) && data.cluesFor ? { clues: data.clues.map(String), cluesFor: String(data.cluesFor) } : {}),
   cover: data.cover || '',
   isbn: data.isbn || '',

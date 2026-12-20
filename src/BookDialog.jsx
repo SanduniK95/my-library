@@ -8,9 +8,13 @@ import { findDuplicate } from './duplicates.js';
 import Button from './ui/Button.jsx';
 import Dialog, { DialogActions } from './ui/Dialog.jsx';
 import { ReadChoice } from './ui/Segmented.jsx';
+import { LendIcon } from './ui/icons.jsx';
+import LendSheet from './LendSheet.jsx';
+import { rememberName } from './lending.js';
 import './BookDialog.css';
 
-export default function BookDialog({ mode, book, prefill, books = [], list, onClose, onSave, onDelete, onMoveToLibrary }) {
+/** onLend(name): lend the book now ('' when it's back), without waiting for Save. lendNames: names to offer. */
+export default function BookDialog({ mode, book, prefill, books = [], list, lendNames = [], onClose, onSave, onDelete, onMoveToLibrary, onLend }) {
   const fileRef = useRef(null);
   const titleRef = useRef(null);
   const [title, setTitle] = useState(book?.title ?? prefill?.title ?? '');
@@ -19,6 +23,8 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
   const [seriesNumber, setSeriesNumber] = useState(book?.seriesNumber ?? '');
   const [cover, setCover] = useState(book?.cover ?? '');
   const [read, setRead] = useState(book?.read ?? false);
+  const [lentTo, setLentTo] = useState(book?.lentTo ?? '');
+  const [lending, setLending] = useState(false);
   const [urlDraft, setUrlDraft] = useState('');
   const [error, setError] = useState('');
   const [isbn, setIsbn] = useState(book?.isbn ?? prefill?.isbn ?? '');
@@ -146,8 +152,17 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
       cover,
       isbn,
       read: isLibrary ? read : false,
+      lentTo: isLibrary ? lentTo : '',
       list,
     });
+  };
+
+  // Lending happens straight away, like Remove: the book's other changes still wait for Save.
+  const lend = (name) => {
+    setLending(false);
+    setLentTo(name);
+    if (name) rememberName(name);
+    onLend(name);
   };
 
   const preview = { id: book?.id ?? title, title: title || 'Title', author, cover };
@@ -240,6 +255,23 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
             {error && <p className="error">{error}</p>}
 
             {isLibrary && <ReadChoice read={read} onChange={setRead} />}
+
+            {isEdit && isLibrary && (
+              <div className={`lend-row ${lentTo ? 'lent' : ''}`}>
+                <button type="button" className="lend-open" onClick={() => setLending(true)}>
+                  <span className="lend-icon"><LendIcon /></span>
+                  <span className="lend-text">
+                    <span className="lend-title">{lentTo ? `With ${lentTo}` : 'Lend this book'}</span>
+                    <span className="lend-desc">{lentTo ? 'Lent out · change the name' : 'Note who you gave it to'}</span>
+                  </span>
+                </button>
+                {lentTo && (
+                  <Button className="lend-back" onClick={() => lend('')}>
+                    It’s back
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -342,6 +374,9 @@ export default function BookDialog({ mode, book, prefill, books = [], list, onCl
           </Button>
         </DialogActions>
       </form>
+      {lending && (
+        <LendSheet title={book?.title} current={lentTo} names={lendNames} onLend={lend} onClose={() => setLending(false)} />
+      )}
     </Dialog>
   );
 }

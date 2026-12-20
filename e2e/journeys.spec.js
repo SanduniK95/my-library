@@ -66,6 +66,56 @@ test('searches by title, author and series', async ({ page }) => {
   await expect(page.getByText('Dune', { exact: true }).first()).toBeVisible();
 });
 
+test('lends a book, shows who has it, and puts it back', async ({ page }) => {
+  await openWith(page, [...SHELF, book('Kindred', 'Octavia Butler', { lentTo: 'Leo' })]);
+  // A book that's already lent: its slip, and the count under the title.
+  await expect(page.getByRole('button', { name: /^Kindred Octavia Butler \(lent to Leo\)$/ })).toBeVisible();
+  await expect(page.getByText('1 lent out')).toBeVisible();
+
+  await page.getByRole('button', { name: /^Dune Frank Herbert/ }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit book' });
+  await edit.getByRole('button', { name: /Lend this book/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'Who’s borrowing Dune?' });
+  await expect(sheet.getByLabel('Their name')).toBeFocused();
+  await expect(sheet.getByRole('button', { name: 'Leo' })).toBeVisible(); // who has a book now is offered
+  await expectAccessible(page, 'the lend sheet');
+
+  // The phone's back button closes the sheet only.
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(edit).toBeVisible();
+
+  await edit.getByRole('button', { name: /Lend this book/ }).click();
+  await expect(sheet.getByRole('button', { name: 'Lend' })).toBeDisabled();
+  await sheet.getByLabel('Their name').fill('  Amara ');
+  await sheet.getByRole('button', { name: 'Lend' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(edit.getByRole('button', { name: /With Amara/ })).toBeVisible();
+  await expectAccessible(page, 'the window of a lent book');
+
+  // Lending doesn't wait for Save: Cancel keeps it lent.
+  await edit.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: /^Dune Frank Herbert \(lent to Amara\)$/ })).toBeVisible();
+  await expect(page.getByText('2 lent out')).toBeVisible();
+  await page.getByRole('searchbox').fill('dune');
+  await expect(page.getByRole('status').filter({ hasText: 'lent to Amara' })).toBeVisible();
+  await expectAccessible(page, 'the bookcase with lent books');
+
+  await page.reload();
+  await page.getByRole('button', { name: /^Dune Frank Herbert \(lent to Amara\)$/ }).click();
+  await edit.getByRole('button', { name: 'It’s back' }).click();
+  await expect(edit.getByRole('button', { name: /Lend this book/ })).toBeVisible();
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('button', { name: /^Dune Frank Herbert$/ })).toBeVisible();
+  await expect(page.getByText('1 lent out')).toBeVisible();
+
+  // Amara is remembered for next time.
+  await page.getByRole('button', { name: /^Emma Jane Austen/ }).click();
+  await edit.getByRole('button', { name: /Lend this book/ }).click();
+  await sheet.or(page.getByRole('dialog', { name: 'Who’s borrowing Emma?' })).getByRole('button', { name: 'Amara' }).click();
+  await expect(page.getByRole('dialog', { name: 'Who’s borrowing Emma?' }).getByLabel('Their name')).toHaveValue('Amara');
+});
+
 test('downloads a backup, and restores it with nothing lost', async ({ page }) => {
   await openWith(page, SHELF);
   const savedBooks = () =>

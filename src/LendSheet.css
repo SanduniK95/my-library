@@ -1,0 +1,26 @@
+/* Styles for LendSheet.jsx. */
+.dialog.lend h2 { margin: 4px 0 14px; font-size: var(--title-m); }
+.lend-field input {
+  width: 100%; height: 48px; box-sizing: border-box; padding: 0 14px;
+  border: 1px solid var(--input-line); border-radius: var(--radius-s); background: var(--white);
+  color: var(--window-ink); font-size: var(--text-xl);
+}
+.lend-field input:focus { border-color: var(--green); outline: none; box-shadow: 0 0 0 1px var(--green); }
+.lend-label { margin: 16px 0 8px; font-size: var(--text-s); font-weight: 600; color: var(--window-ink-2); }
+.lend-names { display: flex; flex-wrap: wrap; gap: 8px; }
+.lend-names button {
+  min-height: 44px; max-width: 100%; padding: 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 1px solid var(--input-line); border-radius: var(--radius-pill); background: var(--white);
+  color: var(--window-ink); font-size: var(--text-m); font-weight: 600;
+}
+.lend-names button.active { border-color: var(--green); background: var(--green); color: var(--on-green); }
+.lend-note { margin: 14px 0 0; font-size: var(--text-s); line-height: 1.4; color: var(--window-ink-3); }
+.dialog.lend .dialog-actions { margin-top: 18px; padding: 0; border: 0; }
+.dialog.lend .dialog-actions .ghost, .dialog.lend .dialog-actions .primary { flex: 1; height: 48px; font-size: var(--text-l); }
+.dialog.lend .spacer { display: none; }
+@media (min-width: 641px) {
+  /* Bigger screens: a small window in the middle, over the book's window. */
+  .dialog.lend { max-width: 440px; margin: auto; border-radius: var(--radius-l); animation: none; }
+  .dialog.lend .sheet-body { padding: 24px; }
+  .dialog.lend .sheet-handle { display: none; }
+}

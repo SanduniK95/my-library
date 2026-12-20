@@ -10,6 +10,7 @@ import ImportDialog from './ImportDialog.jsx';
 import { PickFloating, usePickTip } from './PickNextRead.jsx';
 import Scanner from './Scanner.jsx';
 import SearchAnswer from './SearchAnswer.jsx';
+import { lendNames } from './lending.js';
 import Settings from './Settings.jsx';
 import Toolbar from './Toolbar.jsx';
 import { downloadBackup, readBackup } from './backup.js';
@@ -85,6 +86,7 @@ export default function App() {
   const wishlist = books.filter((b) => b.list === 'wishlist');
   const readCount = library.filter((b) => b.read).length;
   const unread = library.filter((b) => !b.read);
+  const lentCount = library.filter((b) => b.lentTo).length;
 
   const visible = useMemo(() => booksToShow(books, { tab, query, filter, sort }), [books, tab, query, filter, sort]);
   // Search looks in both lists, so it can say plainly whether you have the book.
@@ -155,6 +157,7 @@ export default function App() {
       <Header
         readCount={readCount}
         unreadCount={unread.length}
+        lentCount={lentCount}
         isLibrary={isLibrary}
         query={query}
         onQuery={setQuery}
@@ -294,6 +297,7 @@ export default function App() {
           book={dialog.book}
           prefill={dialog.prefill}
           books={books}
+          lendNames={lendNames(books)}
           list={dialog.book?.list ?? dialog.list ?? tab}
           onClose={() => setDialog(null)}
           onSave={(data) => {
@@ -309,6 +313,7 @@ export default function App() {
             moveToLibrary(b);
             setDialog(null);
           }}
+          onLend={(name) => lib.update(dialog.book.id, { lentTo: name })}
         />
       )}
     </div>

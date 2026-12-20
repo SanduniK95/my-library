@@ -21,10 +21,15 @@ export default function SearchAnswer({ query, tab, found, hiddenByFilter, onShow
   if (here.length) {
     kind = 'yes';
     title = here.length === 1 ? `Yes, it’s on your ${NAME[tab]}` : `Yes, ${here.length} matches on your ${NAME[tab]}`;
-    if (tab === 'library' && here.length === 1) details.push(here[0].read ? 'read' : 'not read yet');
+    if (tab === 'library' && here.length === 1) {
+      details.push(here[0].read ? 'read' : 'not read yet');
+      if (here[0].lentTo) details.push(`lent to ${here[0].lentTo}`);
+    }
     if (tab === 'library' && here.length > 1) {
       const read = here.filter((b) => b.read).length;
       details.push(`${read} read`);
+      const lent = here.filter((b) => b.lentTo).length;
+      if (lent) details.push(`${lent} lent out`);
     }
     details.push(there.length ? `also ${there.length} on your ${NAME[other(tab)]}` : `nothing on your ${NAME[other(tab)]}`);
     if (hiddenByFilter > 0) {

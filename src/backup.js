@@ -1,5 +1,6 @@
 // Saving your library to a file, and reading it back.
 import { newId } from './newId.js';
+import { cleanName } from './lending.js';
 
 export const makeBackup = (books) => JSON.stringify({ app: 'my-library', version: 1, books }, null, 2);
 
@@ -31,6 +32,7 @@ const restoreBook = (b) => ({
   cover: text(b.cover),
   isbn: text(b.isbn),
   read: !!b.read,
+  ...(cleanName(b.lentTo) ? { lentTo: cleanName(b.lentTo) } : {}),
   list: b.list === 'wishlist' ? 'wishlist' : 'library',
   addedAt: Number(b.addedAt) || Date.now(),
   ...cluesOf(b),

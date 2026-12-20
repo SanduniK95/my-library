@@ -65,3 +65,24 @@
   .picker-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-height: none; }
   .cover-tools { gap: 8px; }
 }
+
+/* Lending: a row under Read / Not read that opens LendSheet, or says who has the book. */
+.lend-row {
+  display: flex; align-items: center; gap: 8px; padding-right: 10px;
+  border: 1px solid var(--window-line); border-radius: var(--radius-m); background: var(--white);
+}
+.lend-row.lent { border-color: #e7dcc2; background: var(--gold-tint); }
+.lend-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 10px 4px 10px 12px;
+  border: 0; border-radius: var(--radius-m); background: none; color: var(--window-ink); text-align: left;
+}
+.lend-icon {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: var(--radius-m); background: var(--window-tint); color: var(--green);
+}
+.lend-row.lent .lend-icon { background: var(--white); color: var(--gold-ink); }
+.lend-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lend-title { font-size: var(--text-l); font-weight: 600; overflow-wrap: anywhere; }
+.lend-desc { font-size: var(--text-s); color: var(--window-ink-3); }
+.lend-row.lent .lend-desc { color: var(--muted); }
+.lend-back { flex: none; height: 38px; padding: 0 14px; font-size: var(--text-s); }

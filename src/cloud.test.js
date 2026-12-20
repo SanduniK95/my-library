@@ -19,6 +19,7 @@ describe('clean: what is stored for a book', () => {
       addedAt: 5,
       clues: ['A desert planet.'],
       cluesFor: 'Dune|Frank Herbert',
+      lentTo: 'Amara',
       somethingElse: 'not stored',
     });
     expect(stored).toEqual({
@@ -33,11 +34,12 @@ describe('clean: what is stored for a book', () => {
       addedAt: 5,
       clues: ['A desert planet.'],
       cluesFor: 'Dune|Frank Herbert',
+      lentTo: 'Amara',
     });
   });
 
-  it('leaves out an empty series, so books without one look as they always did', () => {
-    expect(clean({ title: 'Emma', series: '', seriesNumber: '' })).toEqual({ title: 'Emma' });
+  it('leaves out an empty series, or nobody having it, so those books look as they always did', () => {
+    expect(clean({ title: 'Emma', series: '', seriesNumber: '', lentTo: '' })).toEqual({ title: 'Emma' });
   });
 
   it("keeps false and 0, which aren't missing", () => {
@@ -55,6 +57,11 @@ describe('cleanPatch: a change to a book', () => {
     expect(patch.series.isEqual(deleteField())).toBe(true);
     expect(patch.seriesNumber.isEqual(deleteField())).toBe(true);
   });
+
+  it('removes who had a book once it is back', () => {
+    expect(cleanPatch({ lentTo: '' }).lentTo.isEqual(deleteField())).toBe(true);
+    expect(cleanPatch({ lentTo: 'Leo' })).toEqual({ lentTo: 'Leo' });
+  });
 });
 
 describe('fromDoc: a stored book, read back', () => {
@@ -63,7 +70,7 @@ describe('fromDoc: a stored book, read back', () => {
   });
 
   it('reads a full book back as it was stored', () => {
-    const stored = clean({ title: 'Dune', author: 'Frank Herbert', series: 'Dune', seriesNumber: '1', cover: 'c', isbn: 'i', read: true, list: 'wishlist', addedAt: 5, clues: ['x'], cluesFor: 'Dune|Frank Herbert' });
+    const stored = clean({ title: 'Dune', author: 'Frank Herbert', series: 'Dune', seriesNumber: '1', cover: 'c', isbn: 'i', read: true, list: 'wishlist', addedAt: 5, clues: ['x'], cluesFor: 'Dune|Frank Herbert', lentTo: 'Amara' });
     expect(fromDoc('b1', stored)).toEqual({ id: 'b1', ...stored });
   });
 
@@ -78,5 +85,12 @@ describe('fromDoc: a stored book, read back', () => {
 
   it('ignores clues without the title and author they were written for', () => {
     expect(fromDoc('b1', { clues: ['x'] })).not.toHaveProperty('clues');
+  });
+
+  it('reads who has a book as one tidy line, and nothing when nobody has it', () => {
+    expect(fromDoc('b1', { lentTo: ' Amara\n Okafor ' }).lentTo).toBe('Amara Okafor');
+    expect(fromDoc('b1', { lentTo: 'x'.repeat(80) }).lentTo).toHaveLength(60);
+    expect(fromDoc('b1', { lentTo: '' })).not.toHaveProperty('lentTo');
+    expect(fromDoc('b1', { lentTo: 42 })).not.toHaveProperty('lentTo');
   });
 });

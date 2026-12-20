@@ -16,11 +16,12 @@ const FULL = {
   addedAt: 5,
   clues: ['A desert planet.', 'Spice is everything.'],
   cluesFor: 'Dune|Frank Herbert',
+  lentTo: 'Amara',
 };
 const restore = (...books) => readBackup(JSON.stringify({ books }));
 
 describe('a backup', () => {
-  it('brings every field of a book back, its blind-date clues included', () => {
+  it('brings every field of a book back, its blind-date clues and who has it included', () => {
     expect(readBackup(makeBackup([FULL]))).toEqual([FULL]);
   });
 
@@ -52,6 +53,12 @@ describe('a backup', () => {
     expect(b.title).toBe('Dune');
     expect(b).not.toHaveProperty('clues');
     expect(b).not.toHaveProperty('cluesFor');
+  });
+
+  it('keeps who has a book as one tidy line, and leaves it out when nobody has it', () => {
+    expect(restore({ ...FULL, lentTo: '  Amara \n Okafor ' })[0].lentTo).toBe('Amara Okafor');
+    expect(restore({ ...FULL, lentTo: 'x'.repeat(80) })[0].lentTo).toHaveLength(60);
+    for (const nobody of ['', '  ', 7, null]) expect(restore({ ...FULL, lentTo: nobody })[0]).not.toHaveProperty('lentTo');
   });
 
   it.each([

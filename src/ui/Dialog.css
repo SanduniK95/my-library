@@ -29,3 +29,15 @@
   }
   .dialog-actions .primary { flex: 1 1 auto; }
 }
+
+/* A sheet: a window that slides up from the bottom of the screen (FilterSheet, LendSheet). */
+.dialog.sheet {
+  width: 100%; max-width: 520px; height: fit-content; max-height: calc(100dvh - 40px); margin: auto auto 0;
+  border-radius: var(--radius-l) var(--radius-l) 0 0; animation: sheet-in 0.2s ease-out;
+}
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .dialog.sheet { animation: none; }
+}
+.sheet-body { padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); }
+.sheet-handle { display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: var(--input-line); }

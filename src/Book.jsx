@@ -51,10 +51,19 @@ export default function Book({ book, onOpen, onToggleRead, showBookmark }) {
   // say to voice control), then the series. A cover that's a picture has no words on it, so the
   // title and author are said instead.
   const series = book.series ? `, ${book.series}${book.seriesNumber ? ` #${book.seriesNumber}` : ''}` : '';
-  const unseen = (book.cover ? `${book.title || 'Untitled'}${book.author ? `, ${book.author}` : ''}` : '') + series;
+  // A lent book says who has it: the slip's handwriting isn't read out (only bookcase books are lent).
+  const lentTo = showBookmark && book.lentTo;
+  const lent = lentTo ? ` (lent to ${lentTo})` : '';
+  const unseen = ((book.cover ? `${book.title || 'Untitled'}${book.author ? `, ${book.author}` : ''}` : '') + series + lent).trim();
   return (
     <div className="book">
       <button type="button" className="book-face" onClick={() => onOpen(book)}>
+        {/* Lent out: a slip of paper with their name, tucked in so it sticks out of the top. */}
+        {lentTo && (
+          <span className="lent-slip" aria-hidden="true">
+            <span className="lent-name">{lentTo}</span>
+          </span>
+        )}
         <Cover book={book} />
         {unseen && <span className="sr-only">{unseen}</span>}
       </button>

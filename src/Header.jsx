@@ -37,7 +37,7 @@ function SyncStatus({ user, available, sync }) {
 }
 
 /** account: what AccountMenu needs (user, available, sync, onSignIn, onSignOut, onSettings). */
-export default function Header({ readCount, unreadCount, isLibrary, query, onQuery, onScan, onAdd, account }) {
+export default function Header({ readCount, unreadCount, lentCount = 0, isLibrary, query, onQuery, onScan, onAdd, account }) {
   const headerRef = useRef(null);
   const searchRef = useRef(null);
   const [slimBar, hideSlimBar] = useSlimBar(headerRef);
@@ -72,6 +72,7 @@ export default function Header({ readCount, unreadCount, isLibrary, query, onQue
           <div className="stats-row">
             <p className="stats">
               {readCount} read · {unreadCount} not read
+              {lentCount > 0 && <> · <span className="stats-lent">{lentCount} lent out</span></>}
             </p>
             <SyncStatus user={account.user} available={account.available} sync={account.sync} />
           </div>

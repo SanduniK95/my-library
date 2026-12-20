@@ -122,3 +122,12 @@ export const UploadIcon = (props) => (
     <path d="M4 20h16" />
   </Svg>
 );
+
+// A slip of paper tucked into a book: lending it.
+export const LendIcon = (props) => (
+  <Svg {...props}>
+    <path d="M5 6h9a2 2 0 0 1 2 2v12H7a2 2 0 0 1-2-2z" />
+    <path d="M9 6V3h7v5" />
+    <path d="M19 12h-3M17.5 10.5 19 12l-1.5 1.5" />
+  </Svg>
+);

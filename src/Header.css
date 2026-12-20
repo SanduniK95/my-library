@@ -5,6 +5,7 @@
   margin-bottom: 28px;
 }
 .stats { margin: 0; font-size: var(--text-m); color: var(--muted); }
+.stats-lent { font-weight: 600; color: var(--gold-ink); }
 .stats-row { display: flex; align-items: center; gap: 14px; min-height: 26px; margin-top: 6px; }
 .top .search { margin-left: auto; }
 .top { gap: 12px 14px; }
