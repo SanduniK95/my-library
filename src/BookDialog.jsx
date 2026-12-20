@@ -261,8 +261,8 @@ export default function BookDialog({ mode, book, prefill, books = [], list, lend
                 <button type="button" className="lend-open" onClick={() => setLending(true)}>
                   <span className="lend-icon"><LendIcon /></span>
                   <span className="lend-text">
-                    <span className="lend-title">{lentTo ? `With ${lentTo}` : 'Lend this book'}</span>
-                    <span className="lend-desc">{lentTo ? 'Lent out · change the name' : 'Note who you gave it to'}</span>
+                    <span className="lend-title">{lentTo ? `Lent to ${lentTo}` : 'Lend this book'}</span>
+                    {!lentTo && <span className="lend-desc">Note who you gave it to</span>}
                   </span>
                 </button>
                 {lentTo && (

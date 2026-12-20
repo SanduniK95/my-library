@@ -84,5 +84,4 @@
 .lend-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lend-title { font-size: var(--text-l); font-weight: 600; overflow-wrap: anywhere; }
 .lend-desc { font-size: var(--text-s); color: var(--window-ink-3); }
-.lend-row.lent .lend-desc { color: var(--muted); }
 .lend-back { flex: none; height: 38px; padding: 0 14px; font-size: var(--text-s); }

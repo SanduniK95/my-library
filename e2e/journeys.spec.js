@@ -99,7 +99,7 @@ test('lends a book, shows who has it, and puts it back', async ({ page }) => {
   await sheet.getByLabel('Their name').fill('  Amara ');
   await sheet.getByRole('button', { name: 'Lend' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(edit.getByRole('button', { name: /With Amara/ })).toBeVisible();
+  await expect(edit.getByRole('button', { name: /^Lent to Amara$/ })).toBeVisible();
   await expectAccessible(page, 'the window of a lent book');
 
   // Lending doesn't wait for Save: Cancel keeps it lent.
