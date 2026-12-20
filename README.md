@@ -1,6 +1,8 @@
 # My Library
 
-A small home-library app in the style of a face-out bookcase: your books stand on wooden shelves against a teal wall.
+A small home-library app in the style of a face-out bookcase: your books stand on wooden shelves against a cream wall.
+
+Live at https://sandunik95.github.io/my-library/ (every push to `main` that passes the checks is published there; see [Checks](#checks)).
 
 - **Bookcase** and **Wishlist** tabs
 - Search by title, author or series (accents are ignored, so "garcia" finds "García"). Search looks in both lists and says plainly whether you have the book: on your bookcase, on your wishlist, or not at all (with a button to add it)
@@ -11,6 +13,7 @@ A small home-library app in the style of a face-out bookcase: your books stand o
 - Covers: press **Find covers** to search Open Library and Google Books by title and author, then pick the edition that looks like your copy. The app keeps a small copy of the picture when the site allows it, and quietly remembers that edition's ISBN. You can also upload a photo or paste an image link. Books without a cover get a drawn one.
 - **Scan** a book's ISBN barcode with the camera (or a photo of it, or type the ISBN). The title, author and cover fill themselves in (from Open Library, with Google Books as a backup, using the Firebase key with the Books API enabled; if the edition has no cover, the app looks one up by title and author), and you're warned if you already have the book on your bookcase or wishlist. Handy in a bookshop too.
 - Adding a book you already have shows a warning as you type, matching by ISBN or by title and author (accents, capitals and subtitles ignored). You can still **Add anyway**; if the match is on your wishlist, you can move it to the bookcase instead.
+- **Lend a book**: open it and tap **Lend this book**, then type who's borrowing it (or tap someone you've lent to before). A slip of paper with their name sticks out of the book on your shelf, the line under the title counts how many are lent out, and searching for the book says who has it. Tap **It's back** when it's home. Only the name is kept, and only while the book is lent; it syncs to your other devices and is kept in backups.
 - When a wishlist book arrives, open it and choose **Got it → move to bookcase**.
 - **Import from CSV** (in Settings: tap your avatar at the top right) adds a list of books from a spreadsheet: a Title column and an Author column, or titles in the first column and authors in the second. You see the list first, choose Bookcase or Wishlist and Read or Not read, and books you already have (or that are listed twice) are skipped. Imported books start with drawn covers.
 
@@ -39,7 +42,7 @@ This makes a `dist` folder holding the whole app. Your books are never part of i
 
 **Netlify (easiest):** create a free account at netlify.com, open **Netlify Drop** (app.netlify.com/drop) and drag the `dist` folder onto the page. You get an address like `https://something.netlify.app`, which you can rename under Site configuration. To update the app later, run `npm run build` again and drag the new `dist` onto the site's **Deploys** page.
 
-**GitHub Pages:** the site lives under `/<repo-name>/`, so set `BASE_PATH` before building. In PowerShell:
+**GitHub Pages:** this repository already publishes itself: GitHub Actions (`.github/workflows/deploy.yml`) runs the checks and deploys every push to `main`. To build for a GitHub Pages site by hand, note that the site lives under `/<repo-name>/`, so set `BASE_PATH` before building. In PowerShell:
 
 ```
 $env:BASE_PATH='/<repo-name>/'; npm run build
@@ -75,8 +78,27 @@ Either way, **Download backup** in Settings (avatar menu → Settings) saves eve
 ### Firebase setup
 
 - Web app settings: `src/firebaseConfig.js` (not secret; set it to `null` to run without sync).
-- Security rules: `firestore.rules`, pasted into Firebase console → Firestore Database → Rules. Only the signed-in owner can read or change their books, and only book-shaped records are accepted.
+- Security rules: `firestore.rules`, pasted into Firebase console → Firestore Database → Rules. Only the signed-in owner can read or change their books, and only book-shaped records are accepted. A new field on books (as `lentTo` was for lending) has to be added there, and the rules pasted in again, **before** the app that uses it is published; otherwise saving it fails while signed in.
 - Google sign-in must allow the site's domain: Firebase console → Authentication → Settings → Authorized domains.
 - Blind-date clues: Firebase console → AI Logic, with the **Gemini Developer API**. App Check (reCAPTCHA Enterprise, site key in `src/firebaseConfig.js`) is required for it; the browser key's API restrictions must include Firebase App Check API and Firebase AI Logic API.
+
+## Checks
+
+```
+npm run check
+```
+
+runs all three, as GitHub does before publishing:
+
+- `npm run lint`: ESLint.
+- `npm test`: unit tests (Vitest) for searching, sorting, backups, CSV import, ISBNs, duplicates, clues, lending and syncing (with a stand-in for Firebase, so the real library is never touched).
+- `npm run test:e2e`: Playwright opens the built app in Chrome at phone size and goes through the main journeys (adding, searching, backups, the windows, lending, the blind date), with an accessibility check (axe, WCAG 2.1 AA) on each screen. These tests can't reach the internet or Firebase.
+
+## How the code is laid out
+
+- `src/App.jsx` puts the screen together; each part has its own file and its own stylesheet beside it (`Header.jsx` and `Header.css`, `Bookcase`, `BookDialog`, `LendSheet`, `BlindDate`…).
+- `src/ui/`: what every window shares: `Dialog`, `Button`, `Segmented` (the Read / Not read switch), the icons and the form styles.
+- `src/styles/base.css`: the app's colours, text sizes and corners, named in one place (`--green`, `--text-m`, `--radius-l`…). Change one there to change it everywhere.
+- Data: `library.js` (saving and syncing), `cloud.js` (Firebase), `storage.js` (the device's copy), `backup.js`, `shelf.js` (search, filter and sort), `lending.js`.
 
 Ideas we've set aside for later (such as sharing clues between people) are in [IDEAS.md](IDEAS.md).
