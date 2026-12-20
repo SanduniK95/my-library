@@ -1,8 +1,5 @@
 /* Styles for Scanner.jsx. */
-@media (max-width: 640px) {
-  .scan-alt input { font-size: 16px; }
-  .viewfinder { aspect-ratio: 4 / 3; } }
-.scan-hint { margin: -8px 0 16px; font-size: 14px; color: #5c6664; }
+.scan-hint { margin: -8px 0 16px; font-size: var(--text-m); color: var(--window-ink-3); }
 .viewfinder {
   position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden;
   background: #221a12; display: flex; align-items: center; justify-content: center;
@@ -19,7 +16,13 @@
 .scan-alt { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .scan-alt .url-row { flex: 1 1 240px; }
 .scan-alt input {
-  height: 44px; padding: 0 12px; border: 1px solid #d3cdbf; border-radius: 8px;
-  background: #fff; color: #1f2a28; font-size: 15px;
+  height: 44px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--radius-s);
+  background: var(--white); color: var(--window-ink); font-size: var(--text-l);
 }
-.scan-msg { margin: 12px 0 0; font-size: 13px; color: #9f1239; }
+.scan-msg { margin: 12px 0 0; font-size: var(--text-s); color: var(--red); }
+
+@media (max-width: 640px) {
+  /* A taller viewfinder, and 16px in the ISBN box so the phone doesn't zoom in on it. */
+  .viewfinder { aspect-ratio: 4 / 3; }
+  .scan-alt input { font-size: var(--text-xl); }
+}

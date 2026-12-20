@@ -7,30 +7,27 @@
 .tab {
   padding: 10px 22px; min-height: 44px; border: 0; border-radius: 4px;
   background: var(--field); color: var(--soft);
-  font-family: var(--serif); font-weight: 500; font-size: 15px;
+  font-family: var(--serif); font-weight: 500; font-size: var(--text-l);
 }
 .tab:hover { background: var(--field-hover); }
-.tab.active { background: var(--gold); color: #3b2508; font-weight: 700; }
+.tab.active { background: var(--gold); color: var(--on-gold); font-weight: 700; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .pills {
-  display: flex; gap: 2px; padding: 3px; border-radius: 999px;
-  background: rgba(70, 52, 28, 0.08); border: 1px solid rgba(70, 52, 28, 0.1);
+  display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill);
+  background: var(--track); border: 1px solid var(--track-line);
 }
 .pill {
-  height: 38px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: transparent; color: var(--muted); font-size: 14px; font-weight: 500;
+  height: 38px; padding: 0 16px; border: 0; border-radius: var(--radius-pill);
+  background: transparent; color: var(--muted); font-size: var(--text-m); font-weight: 500;
 }
 .pill:hover { color: var(--wall-text); }
-.pill.active { background: #fffaf0; color: var(--wall-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
+.pill.active { background: var(--paper); color: var(--wall-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
 @media (max-width: 640px) {
 
   /* Tabs across the full width; filters and sort share one row. */
-  .toolbar { gap: 10px; margin-bottom: 16px; }
-  .tabs { flex: 1 1 100%; }
-  .tab { flex: 1; padding: 10px 8px; }
   .controls { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; margin-left: 0; gap: 6px; }
-  .pill { height: 36px; padding: 0 12px; font-size: 13px; }
+  .pill { height: 36px; padding: 0 12px; font-size: var(--text-s); }
 }
 .tab-count::before { content: '· '; }
 .filter-button { display: none; }
@@ -38,15 +35,15 @@
 
   .toolbar { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; }
   .tabs {
-    flex: 1 1 auto; gap: 0; padding: 3px; border-radius: 999px;
-    background: rgba(70, 52, 28, 0.08); border: 1px solid rgba(70, 52, 28, 0.1);
+    flex: 1 1 auto; gap: 0; padding: 3px; border-radius: var(--radius-pill);
+    background: var(--track); border: 1px solid var(--track-line);
   }
   .tab {
-    flex: 1; min-height: 0; height: 38px; padding: 0 8px; border-radius: 999px;
-    background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 500;
+    flex: 1; min-height: 0; height: 38px; padding: 0 8px; border-radius: var(--radius-pill);
+    background: transparent; color: var(--muted); font-family: inherit; font-size: var(--text-m); font-weight: 500;
   }
   .tab:hover { background: transparent; color: var(--wall-text); }
-  .tab.active { background: #fffaf0; color: var(--wall-text); font-weight: 600; box-shadow: 0 1px 3px rgba(60, 40, 15, 0.2); }
+  .tab.active { background: var(--paper); color: var(--wall-text); font-weight: 600; box-shadow: 0 1px 3px rgba(60, 40, 15, 0.2); }
   .tab-count { color: var(--muted); font-weight: 500; }
   .tab-count::before { content: none; }
   .controls { display: none; }

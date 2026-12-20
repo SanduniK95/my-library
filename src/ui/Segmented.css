@@ -1,4 +1,4 @@
 /* Styles for Segmented.jsx. */
-.segmented { display: flex; background: #efe9dc; border-radius: 10px; padding: 4px; }
-.segmented button { flex: 1; height: 44px; border: 0; border-radius: 8px; background: transparent; color: #1f2a28; font-weight: 500; font-size: 14px; }
-.segmented button.active { background: var(--green); color: #fff; font-weight: 600; }
+.segmented { display: flex; background: var(--window-tint); border-radius: var(--radius-m); padding: 4px; }
+.segmented button { flex: 1; height: 44px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--window-ink); font-weight: 500; font-size: var(--text-m); }
+.segmented button.active { background: var(--green); color: var(--white); font-weight: 600; }

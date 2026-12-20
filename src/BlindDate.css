@@ -13,8 +13,8 @@
   display: inline-flex; align-items: center; justify-content: center; background: none; color: var(--soft);
 }
 .pick-close:hover { background: var(--field-hover); }
-.dialog.next-read h2 { margin: 6px 0 0; font-size: 24px; color: var(--wall-text); }
-.pick-sub { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.dialog.next-read h2 { margin: 6px 0 0; font-size: var(--title-l); color: var(--wall-text); }
+.pick-sub { margin: 2px 0 0; font-size: var(--text-m); color: var(--muted); }
 
 .blind-stage {
   flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center;
@@ -165,15 +165,15 @@
 
 .pick-result { margin-top: 22px; text-align: center; }
 .blind-result > * { animation: pick-fade 0.35s 0.55s both; }
-.pick-label { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-.pick-title { margin: 4px 0 0; font-family: var(--serif); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.pick-author { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.pick-label { margin: 0; font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.pick-title { margin: 4px 0 0; font-family: var(--serif); font-size: var(--title-l); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.pick-author { margin: 2px 0 0; font-size: var(--text-m); color: var(--muted); }
 .pick-actions { display: flex; gap: 10px; margin-top: 8px; }
-.pick-actions button { flex: 1; height: 52px; border-radius: 999px; font-size: 15px; font-weight: 600; }
+.pick-actions button { flex: 1; height: 52px; border-radius: var(--radius-pill); font-size: var(--text-l); font-weight: 600; }
 .pick-actions .ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--soft); }
 .pick-actions .ghost:hover { background: var(--field-hover); }
 .pick-actions .ghost:disabled { opacity: 0.5; }
-.pick-open { border: 0; background: var(--gold); color: #3b2508; }
+.pick-open { border: 0; background: var(--gold); color: var(--on-gold); }
 .pick-open:hover { background: var(--gold-light); }
 @keyframes pick-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {

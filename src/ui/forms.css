@@ -1,20 +1,20 @@
 /* Form fields and notices, in any window. */
 .fields { flex: 1 1 260px; display: flex; flex-direction: column; gap: 14px; }
-.fields label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #46524f; }
+.fields label { display: flex; flex-direction: column; gap: 6px; font-size: var(--text-s); font-weight: 600; color: var(--window-ink-2); }
 .fields input {
-  height: 44px; padding: 0 12px; border: 1px solid #d3cdbf; border-radius: 8px;
-  background: #fff; color: #1f2a28; font-size: 15px; font-weight: 400;
+  height: 44px; padding: 0 12px; border: 1px solid var(--input-line); border-radius: var(--radius-s);
+  background: var(--white); color: var(--window-ink); font-size: var(--text-l); font-weight: 400;
 }
 .fields input:focus { outline: 2px solid var(--green); outline-offset: 0; border-color: var(--green); }
 .optional { font-style: normal; font-weight: 400; color: var(--muted); }
 .url-row { display: flex; gap: 8px; }
 .url-row input { flex: 1; min-width: 0; }
-.error { margin: 0; color: #9f1239; font-size: 13px; }
+.error { margin: 0; color: var(--red); font-size: var(--text-s); }
 @media (max-width: 640px) {
   .fields { flex-basis: 100%; }
-  .fields input { font-size: 16px; } }
+  .fields input { font-size: var(--text-xl); } }
 
 .notices { display: flex; flex-direction: column; gap: 8px; margin: -6px 0 18px; }
-.notice { margin: 0; padding: 10px 14px; border-radius: 8px; background: #efe9dc; color: #46524f; font-size: 13px; }
+.notice { margin: 0; padding: 10px 14px; border-radius: var(--radius-s); background: var(--window-tint); color: var(--window-ink-2); font-size: var(--text-s); }
 .notice.ok { background: var(--green-tint); color: var(--green); }
-.notice.warn { background: #fdecd2; color: #7a4310; font-weight: 600; }
+.notice.warn { background: var(--amber-tint); color: var(--amber-ink); font-weight: 600; }

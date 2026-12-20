@@ -4,7 +4,7 @@
   padding: max(36px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
 }
 
-.legend { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+.legend { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: var(--text-s); color: var(--muted); }
 .legend-ribbon {
   display: inline-block; width: 10px; height: 18px; background: var(--gold);
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
@@ -18,16 +18,16 @@
 
 .banner {
   display: flex; align-items: flex-start; gap: 12px; justify-content: space-between;
-  margin: 0 0 20px; padding: 12px 12px 12px 16px; border-radius: 10px;
-  background: var(--green-tint); color: var(--green); font-size: 14px; line-height: 1.4;
+  margin: 0 0 20px; padding: 12px 12px 12px 16px; border-radius: var(--radius-m);
+  background: var(--green-tint); color: var(--green); font-size: var(--text-m); line-height: 1.4;
 }
-.banner.error { background: #fde2e4; color: #881337; }
+.banner.error { background: var(--red-tint); color: var(--red); }
 .banner span { padding-top: 8px; }
 .banner-close {
   flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%;
-  background: transparent; color: inherit; font-size: 22px; line-height: 1;
+  background: transparent; color: inherit; font-size: var(--title-m); line-height: 1;
 }
-.banner-close:hover { background: rgba(0, 0, 0, 0.06); }
+.banner-close:hover { background: var(--press); }
 @media (max-width: 640px) {
   .page { padding-top: max(14px, env(safe-area-inset-top)); }
   /* Room at the end of the shelves so the floating button never hides the last books. */

@@ -1,23 +1,23 @@
 /* Styles for SearchAnswer.jsx. */
 .answer {
   display: flex; align-items: flex-start; gap: 12px; margin: 0 0 16px; padding: 12px 14px;
-  border-radius: 14px; background: var(--green-tint); border: 1px solid rgba(47, 74, 58, 0.25);
+  border-radius: var(--radius-l); background: var(--green-tint); border: 1px solid rgba(47, 74, 58, 0.25);
 }
-.answer.elsewhere { background: #f6ecd6; border-color: rgba(160, 124, 58, 0.45); }
-.answer.no { background: #fffaf0; border-color: var(--line-strong); }
+.answer.elsewhere { background: var(--gold-tint); border-color: rgba(160, 124, 58, 0.45); }
+.answer.no { background: var(--paper); border-color: var(--line-strong); }
 .answer-icon {
   flex: none; width: 30px; height: 30px; border-radius: 50%; margin-top: 1px;
-  display: inline-flex; align-items: center; justify-content: center; color: #f7f1e3; background: var(--green);
+  display: inline-flex; align-items: center; justify-content: center; color: var(--on-green); background: var(--green);
 }
 .answer-icon.elsewhere { background: var(--gold-line); }
 .answer-icon.no { background: var(--muted); }
 .answer-text { min-width: 0; }
-.answer-title { margin: 0; font-size: 15px; font-weight: 600; color: var(--wall-text); }
-.answer-detail { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.answer-title { margin: 0; font-size: var(--text-l); font-weight: 600; color: var(--wall-text); }
+.answer-detail { margin: 2px 0 0; font-size: var(--text-s); line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
 .answer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .answer-action {
-  height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
-  background: var(--green); color: #fff; font-size: 14px; font-weight: 600;
+  height: 40px; padding: 0 16px; border: 0; border-radius: var(--radius-pill);
+  background: var(--green); color: var(--white); font-size: var(--text-m); font-weight: 600;
 }
 .answer-action:hover { background: var(--green-dark); }
 .answer-action.quiet { background: transparent; border: 1px solid var(--line-strong); color: var(--soft); }

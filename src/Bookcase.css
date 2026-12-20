@@ -31,15 +31,15 @@
 .empty {
   position: absolute; inset: 18px 18px auto; height: calc(var(--row-h) - var(--plank-h));
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  color: #f1e6d2; font-size: 16px; text-align: center; pointer-events: none;
+  color: var(--on-wood); font-size: var(--text-xl); text-align: center; pointer-events: none;
 }
-.empty p { margin: 0; font-family: var(--serif); font-size: 20px; }
+.empty p { margin: 0; font-family: var(--serif); font-size: var(--title-m); }
 .empty button { pointer-events: auto; }
 /* On the dark shelf, so light gold. */
 .empty .add { border-color: var(--gold); color: var(--gold-light); }
-.empty .add:hover { background: var(--gold); color: #3b2508; }
+.empty .add:hover { background: var(--gold); color: var(--on-gold); }
 @media (max-width: 640px) {
 
   .shelves { padding: 0 20px; }
-  .empty p { font-size: 17px; }
+  .empty p { font-size: var(--text-xl); }
 }

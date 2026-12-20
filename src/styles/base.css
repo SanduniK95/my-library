@@ -1,37 +1,91 @@
-/* Parchment: a light cream wall with a faint damask pattern, dark ink text,
-   deep green and gold accents, and a dark wooden bookcase. */
+/* The whole app: its colours, text sizes and corners, and what every page starts from.
+   Parchment: a cream wall, dark ink, deep green and gold, and a dark wooden bookcase. */
 :root {
+  /* The page: a cream wall with a faint damask pattern, and dark ink. */
   --wall: #efe5cf;
   --wallpaper: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2248%22 height=%2264%22%3E%3Cg fill=%22none%22 stroke=%22%23e8ddc5%22 stroke-width=%221%22%3E%3Cpath d=%22M24 0Q40 16 24 32Q8 16 24 0Z%22/%3E%3Cpath d=%22M24 32Q40 48 24 64Q8 48 24 32Z%22/%3E%3Cpath d=%22M0 16Q16 32 0 48%22/%3E%3Cpath d=%22M48 16Q32 32 48 48%22/%3E%3C/g%3E%3Cg fill=%22%23e9dfc8%22%3E%3Cpath d=%22M24 10C26 14 26 18 24 22C22 18 22 14 24 10Z%22/%3E%3Cpath d=%22M24 42C26 46 26 50 24 54C22 50 22 46 24 42Z%22/%3E%3Cpath d=%22M0 26C2 30 2 34 0 38C-2 34 -2 30 0 26Z%22/%3E%3Cpath d=%22M48 26C50 30 50 34 48 38C46 34 46 30 48 26Z%22/%3E%3C/g%3E%3C/svg%3E");
   --wall-text: #2a2620;
-  --muted: #65573f;
-  --soft: #3d3426;
+  --soft: #3d3426; /* text that's a little quieter */
+  --muted: #65573f; /* secondary text: counts, notes, labels */
+  --hint: #7a6c52; /* the faintest text that's still readable (4.5:1): hints in empty fields */
   --line: rgba(70, 52, 28, 0.22);
   --line-strong: rgba(70, 52, 28, 0.4);
-  --field: rgba(255, 255, 255, 0.55);
+  --field: rgba(255, 255, 255, 0.55); /* a see-through control on the wall */
   --field-hover: rgba(255, 255, 255, 0.85);
-  --search-bg: #fffaf0;
+  --paper: #fffaf0; /* the search box, menus, the selected pill */
+  --hover: rgba(70, 52, 28, 0.07); /* a menu item or quiet button under your finger */
+  --track: rgba(70, 52, 28, 0.08); /* the groove a set of pills sits in */
+  --track-line: rgba(70, 52, 28, 0.1);
+  --white: #fff;
+
+  /* Accents: deep green for doing things, gold for what's yours. */
   --green: #2f4a3a;
   --green-dark: #243a2d;
   --green-link: #3f6b52;
   --green-tint: #e3ead9;
+  --on-green: #f7f1e3;
   --gold: #d4a95a;
   --gold-light: #f5d99a;
   --gold-ink: #5e4416;
   --gold-line: #a07c3a;
+  --gold-tint: #f6ecd6;
+  --on-gold: #3b2508;
+
+  /* Windows: a lighter card with cooler ink. */
+  --window: #fbf8f2;
+  --window-ink: #1f2a28;
+  --window-ink-2: #46524f; /* labels and body text */
+  --window-ink-3: #5c6664; /* notes */
+  --window-line: #e4ddcf;
+  --window-line-soft: #f0ebe0; /* between rows of a list */
+  --window-tint: #efe9dc; /* a switch's groove, a notice */
+  --window-tint-soft: #f6f2ea;
+  --input-line: #d3cdbf;
+  --press: rgba(0, 0, 0, 0.06); /* an icon button under your finger */
+
+  /* Saying how things went. */
+  --red: #9f1239; /* can't be undone, or went wrong */
+  --red-dark: #831032;
+  --red-tint: #fde2e4;
+  --amber-ink: #7a4310; /* a warning */
+  --amber-tint: #fdecd2;
+  --sync-ok: #2f855a;
+  --sync-busy: #c08a2e;
+  --sync-off: #c2410c;
+
+  /* The bookcase. */
   --frame: #4a2e1c;
   --back: #2b1d14;
   --back-shadow: #1e140d;
   --plank: #7a5232;
   --plank-top: #9b6b42;
+  --on-wood: #f1e6d2;
 
+  /* Text sizes. Phones get 16px in fields, or they zoom in when you tap one. */
+  --text-xs: 12px; /* small labels */
+  --text-s: 13px; /* notes and details */
+  --text-m: 14px; /* buttons and most text */
+  --text-l: 15px; /* main text in lists and fields */
+  --text-xl: 16px;
+  --title-s: 18px;
+  --title-m: 22px; /* window titles on phones */
+  --title-l: 26px; /* window titles */
+  --title-xl: 36px; /* the app's name */
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Corners. (Books, shelves and parcels keep their own: they're drawn things.) */
+  --radius-s: 8px; /* fields, notices */
+  --radius-m: 12px; /* lists, menu items, switches */
+  --radius-l: 16px; /* windows, cards, menus */
+  --radius-pill: 999px; /* buttons */
+  --shadow-menu: 0 16px 32px -12px rgba(60, 40, 15, 0.45);
+
+  /* The bookcase's layout, which phones and tablets change below. */
   --book-w: 138px;
   --plank-h: 26px;
   --row-h: 290px;
   --gap: 20px;
-
-  --serif: 'Playfair Display', Georgia, serif;
-  --sans: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -52,7 +106,7 @@ button { cursor: pointer; }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-h1 { font-family: var(--serif); font-size: 36px; font-weight: 700; margin: 0; letter-spacing: 0.01em; }
+h1 { font-family: var(--serif); font-size: var(--title-xl); font-weight: 700; margin: 0; letter-spacing: 0.01em; }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.97); } }
 button:disabled { opacity: 0.5; cursor: default; }
 @media (min-width: 641px) and (max-width: 1023px) {
@@ -71,6 +125,6 @@ button:disabled { opacity: 0.5; cursor: default; }
     --ribbon-w: 14px; --ribbon-len: 24px; --title-top: 24px;
     --bar-h: 76px;
   }
-  h1 { font-size: 30px; }
+  h1 { font-size: var(--title-l); }
 }
 @keyframes pulse { from { opacity: 0.4; } to { opacity: 1; } }

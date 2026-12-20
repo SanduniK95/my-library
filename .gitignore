@@ -5,3 +5,4 @@ dev-dist
 *.log
 test-results/
 playwright-report/
+design-before-after.html
